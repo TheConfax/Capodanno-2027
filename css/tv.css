@@ -1,0 +1,165 @@
+/* 1rem = 10px su uno schermo 1920x1080: la pagina scala intera con la TV. */
+html { font-size: min(calc(100vw / 192), calc(100vh / 108)); }
+html, body { height: 100%; overflow: hidden; }
+body { font-size: 3.2rem; line-height: 1.2; background: linear-gradient(#060922, #0d1541 62%, #1c2059); }
+
+#cielo, #festa { position: fixed; inset: 0; width: 100%; height: 100%; }
+#scena { position: fixed; inset: 0; display: grid; place-items: center; }
+#scena > section { width: 192rem; height: 108rem; padding: 5rem 7rem; }
+
+h1 { font-weight: 800; line-height: 1.12; text-wrap: balance; }
+.nome { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.inizia { padding: 1.6rem 6rem; border-radius: 1.6rem; background: linear-gradient(#f8dd9d, #e0a443); color: var(--inchiostro); font-size: 4.4rem; font-weight: 800; }
+.inizia:disabled { background: var(--velo); color: var(--spento); cursor: default; }
+.piccolo { padding: 1rem 2.2rem; border: .2rem solid var(--bordo); border-radius: 1rem; background: rgba(7, 11, 38, .7); color: var(--spento); font-size: 2.2rem; }
+
+.avviso { text-align: center; font-size: 4.4rem; }
+.avviso .inizia { margin-top: 4rem; }
+#rete { position: fixed; top: 0; left: 50%; translate: -50%; padding: .8rem 2.4rem; border-radius: 0 0 1.2rem 1.2rem; background: var(--c0); color: var(--inchiostro); font-size: 2.6rem; font-weight: 700; }
+#audio { position: fixed; top: 0; right: 7rem; padding: .8rem 2.4rem; border-radius: 0 0 1.2rem 1.2rem; background: var(--oro); color: var(--inchiostro); font-size: 2.6rem; font-weight: 700; }
+#pausa { position: fixed; inset: 0; display: grid; place-content: center; justify-items: center; gap: 2rem; background: rgba(5, 8, 30, .86); }
+#pausa .grande { font: 800 18rem/1 "Bodoni Moda", serif; color: var(--oro); }
+#pausa .piccolo { margin-top: 4rem; }
+
+/* Nomi */
+.nomi { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1.2rem; align-content: start; }
+.nomi li { display: flex; align-items: center; gap: .8rem; min-width: 0; height: 6.4rem; padding: 0 1.6rem; border-radius: 3.2rem; background: var(--velo); font-size: 2.8rem; font-weight: 600; }
+.nomi.fitti { grid-template-columns: repeat(5, 1fr); gap: .8rem; }
+.nomi.fitti li { height: 4.7rem; padding: 0 1.2rem; font-size: 2.35rem; }
+
+/* Figurine: nelle liste spuntano un po' sopra la riga */
+.volto { height: 2em; vertical-align: middle; }
+.nomi .volto { flex: none; align-self: end; height: calc(100% + .9rem); }
+
+/* Riquadri: faccia sopra, nome sotto */
+.nomi.riquadri { grid-template-columns: repeat(6, 1fr); gap: 1rem; }
+.nomi.riquadri li { flex-direction: column; justify-content: end; gap: 0; height: 13rem; padding: 0 .6rem .5rem; border-radius: 2rem; font-size: 2.3rem; }
+.riquadri .emoji { font-size: 6.4rem; line-height: 1.4; }
+.riquadri .nome { max-width: 100%; }
+.nomi.riquadri .volto { align-self: center; height: 10.4rem; margin-top: -1rem; }
+.nomi.riquadri.sotto { grid-template-columns: repeat(9, 1fr); }
+.nomi.riquadri.sotto li { height: 18rem; }
+.riquadri.sotto .emoji { font-size: 9rem; }
+.nomi.riquadri.sotto .volto { height: 15rem; }
+
+/* QR */
+.qr { padding: 0; border-radius: 2.4rem; background: #fff; overflow: hidden; }
+.qr svg { display: block; width: 100%; height: auto; }
+
+/* Attesa */
+.attesa { display: grid; grid-template-columns: 56rem 1fr; gap: 7rem; }
+.invito { align-self: center; text-align: center; color: var(--spento); }
+.invito .link { margin: 2.6rem 0 1rem; color: var(--testo); font-size: 3.6rem; font-weight: 800; overflow-wrap: anywhere; }
+.arrivi { display: grid; grid-template-rows: 38rem auto 1fr auto; min-width: 0; min-height: 0; }
+.insegna { display: block; width: 100%; height: 100%; }
+.quanti { margin: 1.4rem 0 1.6rem; color: var(--oro); font-size: 4rem; font-weight: 800; }
+.arrivi .inizia { justify-self: end; margin-top: 1.4rem; }
+
+/* Domanda */
+.domanda { display: grid; grid-template: auto minmax(0, 1fr) 40rem / minmax(0, 1fr) 46rem; gap: 2.4rem 5rem; }
+header { grid-column: 1 / -1; display: flex; align-items: center; gap: 3rem; color: var(--spento); font-size: 3.4rem; font-weight: 600; }
+header b { padding: .4rem 2.2rem; border-radius: 3rem; background: linear-gradient(#f8dd9d, #e0a443); color: var(--inchiostro); font-weight: 800; }
+.testo { min-height: 0; min-width: 0; display: flex; align-items: safe center; overflow: hidden; }
+.fianco { display: grid; align-content: center; justify-items: center; gap: 1.6rem; min-height: 0; }
+.tempo { position: relative; width: 32rem; height: 32rem; display: grid; place-items: center; }
+.tempo svg { position: absolute; inset: 0; transform: rotate(-90deg); }
+.tempo circle { fill: none; stroke: var(--velo); stroke-width: 6; }
+.tempo .resta { stroke: var(--oro); stroke-dasharray: 1; }
+.tempo span { font-size: 14rem; font-weight: 800; font-variant-numeric: tabular-nums; line-height: 1; }
+.tempo.ultimi svg { display: none; }
+.tempo.ultimi span { color: var(--oro); font-size: 44rem; font-weight: 900; line-height: .7; text-shadow: 0 0 5rem rgba(243, 176, 74, .6); }
+.risposto { color: var(--spento); font-size: 3.2rem; }
+.risposto b { color: var(--testo); font-size: 4.4rem; }
+.sotto { grid-column: 1 / -1; min-height: 0; }
+.nomi.sotto { align-content: center; }
+.invito-numero { align-self: center; padding: 6rem; border: .3rem solid var(--bordo); border-radius: 3rem; text-align: center; color: var(--oro); font-size: 7rem; font-weight: 800; }
+
+.risposte { display: grid; grid-template: repeat(2, minmax(0, 1fr)) / repeat(2, minmax(0, 1fr)); gap: 2.4rem; }
+.risposte.due { grid-template-rows: minmax(0, 1fr); }
+.risposte li { display: flex; align-items: center; gap: 3.4rem; min-height: 0; padding: 0 4rem; border-radius: 2.4rem; }
+.risposte .forma { flex: none; width: 9rem; height: 9rem; }
+/* safe: il testo troppo alto sborda solo in basso, dove adatta() riesce a misurarlo */
+.opzione { flex: 1; align-self: stretch; display: flex; align-items: safe center; min-width: 0; overflow: hidden; font-weight: 800; line-height: 1.1; }
+.conta { font-size: 7rem; font-weight: 900; white-space: nowrap; }
+.sbagliata { background: color-mix(in srgb, var(--c) 30%, #0a1034); color: var(--testo); }
+.sbagliata .forma { color: var(--c); }
+.giusta { outline: .9rem solid #fff; outline-offset: .5rem; }
+.giuste { text-align: center; color: var(--spento); font-size: 4rem; font-weight: 600; }
+.giuste b { display: block; color: var(--oro); font-size: 20rem; font-weight: 900; line-height: 1; }
+
+/* Domanda con foto */
+.con-foto { grid-template: auto 20rem minmax(0, 1fr) 34rem / 84rem minmax(0, 1fr); gap: 2.4rem 4rem; }
+.foto { grid-column: 1; grid-row: 2 / 5; width: 100%; height: 100%; min-height: 0; object-fit: contain; }
+.con-foto .testo, .con-foto .fianco, .con-foto .sotto { grid-column: 2; }
+.con-foto .tempo { width: 24rem; height: 24rem; }
+.con-foto .tempo span { font-size: 10.5rem; }
+.con-foto .tempo.ultimi span { font-size: 33rem; }
+.con-foto .risposte { gap: 1.8rem; }
+.con-foto .risposte li { gap: 1.8rem; padding: 0 2.2rem; }
+.con-foto .risposte .forma { width: 6rem; height: 6rem; }
+.con-foto .conta { font-size: 4.6rem; }
+.con-foto .nomi { grid-template-columns: repeat(5, 1fr); }
+.con-foto .nomi.fitti { gap: .7rem; }
+.con-foto .nomi.fitti li { height: 3.5rem; font-size: 1.9rem; }
+.con-foto .nomi.riquadri.sotto li { height: 16.4rem; padding: 0 .4rem .5rem; font-size: 2rem; }
+.con-foto .riquadri.sotto .emoji { font-size: 7rem; }
+.con-foto .nomi.riquadri.sotto .volto { height: 13.4rem; }
+
+/* Rivelazione di voto e numero */
+.rivela-voto, .rivela-numero { display: grid; gap: 2.4rem; }
+.rivela-voto { grid-template-rows: auto 18rem 1fr auto; }
+.rivela-numero { grid-template-rows: auto 15rem 21rem 1fr auto; }
+.esatto { text-align: center; color: var(--oro); font-size: 20rem; font-weight: 900; line-height: 1; }
+.righe { display: grid; align-content: start; gap: 1.6rem; }
+.righe li { position: relative; display: flex; align-items: center; gap: 4rem; height: 8.8rem; padding: 0 3.4rem; border-radius: 2rem; background: rgba(21, 30, 82, .82); font-size: 4.2rem; font-weight: 700; overflow: hidden; }
+.righe li::before { content: ""; position: absolute; inset: 0; width: calc(var(--parte) * 100%); background: var(--velo); }
+.righe li > * { position: relative; }
+.righe .primo { height: 11rem; background: rgba(120, 82, 22, .85); font-size: 5.6rem; }
+.righe .primo::before { background: linear-gradient(90deg, #e0a443, #f8dd9d); }
+.righe .primo { color: var(--inchiostro); }
+.righe.molti .primo { height: 8.8rem; font-size: 4.2rem; }
+.righe .chi { flex: 1; min-width: 0; }
+.altri, .nessuno { color: var(--spento); text-align: center; }
+.nessuno { font-size: 6rem; align-self: center; }
+
+/* Classifica */
+.classifica { display: grid; grid-template: auto 1fr / 1fr 30rem; gap: 3rem 6rem; }
+.classifica h1 { grid-column: 1 / -1; color: var(--oro); font: 800 10rem/1.1 "Bodoni Moda", serif; }
+.classifica ol { display: grid; align-content: start; gap: 1.8rem; }
+.classifica li { display: flex; align-items: center; gap: 3rem; height: 13.4rem; padding: 0 4rem; border-radius: 2.4rem; background: rgba(21, 30, 82, .82); font-size: 5.6rem; font-weight: 700; animation: arriva .45s calc(var(--i) * 70ms) backwards ease-out; }
+.classifica li:first-child { background: linear-gradient(90deg, #e0a443, #f8dd9d); color: var(--inchiostro); }
+.classifica .posto { width: 7rem; font-size: 7rem; }
+.classifica .chi { flex: 1; min-width: 0; }
+.classifica .punti { width: 21rem; text-align: right; font-size: 6.4rem; font-variant-numeric: tabular-nums; }
+.mossa { width: 14rem; font-size: 4rem; text-align: right; white-space: nowrap; }
+.su { color: var(--c3); }
+.giu { color: var(--c0); }
+.classifica li:first-child .su { color: #0b5c33; }
+.classifica li:first-child .giu { color: #96202e; }
+.classifica aside { align-self: end; color: var(--spento); text-align: center; font-size: 2.6rem; }
+.classifica aside p { margin-top: 1.4rem; }
+@keyframes arriva { from { opacity: 0; transform: translateX(-4rem); } }
+
+/* Podio */
+.podio { position: relative; display: grid; grid-template-rows: 36rem 1fr; gap: 2rem; padding-bottom: 0 !important; }
+.podio ol { display: grid; grid-template-columns: repeat(3, 50rem); justify-content: center; align-items: end; gap: 2rem; min-height: 0; }
+.podio .chi { padding-bottom: 1.8rem; text-align: center; font-size: 5rem; font-weight: 800; }
+.podio .chi .emoji { display: block; font-size: 8rem; line-height: 1.15; }
+.podio .chi .volto { display: block; height: 18rem; margin: 0 auto; }
+.podio .chi .nome { display: block; }
+.podio .tanti { font-size: 3.6rem; }
+.podio .tanti .emoji { display: inline; font-size: 3.6rem; }
+.podio .tanti .volto { display: inline; height: 6.4rem; }
+.podio .tanti .nome { display: inline; }
+.blocco { display: grid; align-content: center; justify-items: center; border-radius: 2.4rem 2.4rem 0 0; background: linear-gradient(#26327c, #141c50); font-size: 4rem; font-weight: 700; }
+.blocco b { font-size: 11rem; font-weight: 900; line-height: 1; }
+.g1 .blocco { height: 38rem; background: linear-gradient(#f8dd9d, #d08f2c); color: var(--inchiostro); }
+.g2 .blocco { height: 28rem; }
+.g3 .blocco { height: 21rem; }
+.podio li { animation: sale .9s backwards cubic-bezier(.2, .8, .3, 1); }
+.podio .g3 { animation-delay: .8s; }
+.podio .g2 { animation-delay: 2.4s; }
+.podio .g1 { animation-delay: 4.2s; }
+.podio .piccolo { position: absolute; right: 3rem; bottom: 3rem; }
+@keyframes sale { from { opacity: 0; transform: translateY(24rem); } }

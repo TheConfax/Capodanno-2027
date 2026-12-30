@@ -1,0 +1,30 @@
+@font-face { font-family: "Bodoni Moda"; src: url(../fonts/bodoni-moda.woff2) format("woff2"); font-weight: 500 800; }
+@font-face { font-family: "Figtree"; src: url(../fonts/figtree.woff2) format("woff2"); font-weight: 400 900; }
+
+:root {
+  --notte: #070b26;
+  --notte2: #131c52;
+  --velo: rgba(148, 166, 255, .12);
+  --bordo: rgba(233, 200, 119, .32);
+  --oro: #f3cf82;
+  --oro2: #d99a35;
+  --testo: #f6f3ea;
+  --spento: #b4bde6;
+  --inchiostro: #080c28;
+  --c0: #ff5c6c;
+  --c1: #4aa5ff;
+  --c2: #ffd02e;
+  --c3: #36d583;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+[hidden] { display: none !important; }
+ol, ul { list-style: none; }
+button { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; }
+body { background: var(--notte); color: var(--testo); font-family: "Figtree", system-ui, sans-serif; }
+.forma { display: block; }
+.c0 { --c: var(--c0); }
+.c1 { --c: var(--c1); }
+.c2 { --c: var(--c2); }
+.c3 { --c: var(--c3); }
+.c0, .c1, .c2, .c3 { background: var(--c); color: var(--inchiostro); }

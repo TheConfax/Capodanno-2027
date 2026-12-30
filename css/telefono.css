@@ -1,0 +1,93 @@
+html, body { height: 100%; overflow: hidden; overscroll-behavior: none; touch-action: none; }
+html { background: var(--notte2); -webkit-text-size-adjust: 100%; }
+body {
+  position: relative; display: flex; flex-direction: column; gap: 10px;
+  height: 100dvh;
+  padding: calc(env(safe-area-inset-top) + 12px) calc(env(safe-area-inset-right) + 14px) calc(env(safe-area-inset-bottom) + 14px) calc(env(safe-area-inset-left) + 14px);
+  background: radial-gradient(120% 45% at 50% 108%, rgba(233, 168, 63, .28), transparent), linear-gradient(var(--notte), var(--notte2));
+  font-size: 17px; line-height: 1.25;
+  user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none;
+}
+#scena { flex: 1; min-height: 0; display: grid; }
+#scena > * { min-width: 0; min-height: 0; }
+button { touch-action: none; }
+
+#testa { display: flex; align-items: center; gap: 10px; min-height: 36px; font-weight: 700; }
+#chi { flex: 1; min-width: 0; min-height: 36px; overflow: hidden; text-align: left; text-overflow: ellipsis; white-space: nowrap; }
+#chi img { height: 40px; vertical-align: middle; }
+#punti { color: var(--oro); font-size: 20px; font-weight: 800; font-variant-numeric: tabular-nums; }
+#regia { display: flex; gap: 6px; }
+#regia button { width: 42px; height: 36px; display: grid; place-items: center; border: 1px solid var(--bordo); border-radius: 10px; }
+#regia svg { width: 18px; fill: var(--spento); }
+#tempo { flex: none; height: 6px; border-radius: 3px; background: var(--velo); overflow: hidden; }
+#tempo i { display: block; height: 100%; border-radius: 3px; background: var(--oro); transform-origin: left; }
+#rete { position: absolute; left: 14px; right: 14px; bottom: calc(env(safe-area-inset-bottom) + 14px); padding: 8px; border-radius: 10px; background: var(--c0); color: var(--inchiostro); text-align: center; font-weight: 700; }
+
+.invia { min-height: 56px; border-radius: 16px; background: linear-gradient(#f8dd9d, #e0a443); color: var(--inchiostro); font-size: 22px; font-weight: 800; }
+.invia:disabled { background: var(--velo); color: var(--spento); }
+
+/* Ingresso */
+.entrata { display: flex; flex-direction: column; gap: 10px; }
+.entrata h1 { text-align: center; font-size: 26px; font-weight: 700; }
+.entrata h1 b { display: block; color: var(--oro); font: 800 clamp(56px, 13dvh, 104px)/1 "Bodoni Moda", serif; }
+.entrata input { width: 100%; min-height: 54px; padding: 0 16px; border: 2px solid var(--bordo); border-radius: 16px; background: var(--velo); color: var(--testo); font: 700 20px "Figtree", sans-serif; text-align: center; outline: none; user-select: text; -webkit-user-select: text; }
+.entrata input:focus { border-color: var(--oro); }
+.entrata input::placeholder { color: var(--spento); font-weight: 500; }
+.errore { min-height: 20px; color: #ff9aa4; font-size: 15px; font-weight: 600; text-align: center; }
+.entrata .emoji { flex: 1; min-height: 0; max-height: 340px; display: grid; grid-template: repeat(4, 1fr) / repeat(6, 1fr); gap: 6px; }
+.entrata .emoji button { min-height: 0; border-radius: 14px; font-size: clamp(22px, 4.6dvh, 32px); line-height: 1; }
+.entrata .scelta { background: rgba(243, 207, 130, .24); box-shadow: inset 0 0 0 2px var(--oro); }
+.entrata .invia { margin-top: auto; }
+
+/* Messaggi */
+.messaggio { display: grid; align-content: center; justify-items: center; gap: 14px; text-align: center; color: var(--spento); font-size: 19px; }
+.messaggio h1 { color: var(--testo); font-size: 34px; font-weight: 800; line-height: 1.1; }
+.messaggio p b { color: var(--oro); font-size: 32px; }
+.messaggio p img { height: 72px; vertical-align: middle; }
+.messaggio .invia { margin-top: 10px; padding: 0 28px; }
+.figurina { width: min(64vw, 38dvh); }
+.gettone { display: inline-grid; place-items: center; width: 110px; height: 110px; border-radius: 26px; }
+.gettone .forma { width: 60px; }
+.gettone.piccolo { width: 38px; height: 38px; margin-left: 6px; border-radius: 10px; vertical-align: middle; }
+.gettone.piccolo .forma { width: 22px; }
+.presi { font-size: 68px; font-weight: 900; line-height: 1; }
+.bene .presi { color: var(--oro); }
+.esito dl { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; width: 100%; margin-top: 14px; }
+.esito dl div { padding: 14px 8px; border-radius: 18px; background: var(--velo); }
+.esito dt { font-size: 15px; }
+.esito dd { color: var(--testo); font-size: 34px; font-weight: 800; }
+.finale .posto { color: var(--oro); font-size: min(38dvh, 220px); font-weight: 900; line-height: 1; }
+
+/* Risposte */
+.risposte { display: grid; grid-template: 1fr 1fr / 1fr 1fr; gap: 12px; }
+.risposte button { display: grid; place-items: center; border-radius: 24px; }
+.risposte.due { grid-template: 1fr 1fr / 1fr; }
+.risposte .forma { width: 42%; max-width: 84px; }
+
+.sequenza { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; gap: 10px; }
+.sequenza h1 { font-size: 24px; text-align: center; }
+.sequenza .risposte button { position: relative; }
+.sequenza .risposte b { position: absolute; top: 8px; right: 16px; font-size: 44px; font-weight: 900; line-height: 1; }
+.risposte button:active, .griglia button:active, .tasti button:active { filter: brightness(1.25); }
+
+.voto { display: grid; grid-template-rows: auto 1fr auto; gap: 10px; }
+.voto h1 { font-size: 24px; text-align: center; }
+.griglia { min-height: 0; overflow: hidden; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-rows: 62px; gap: 8px; align-content: start; }
+.griglia button { display: grid; align-content: center; justify-items: center; padding: 0 4px; border-radius: 14px; background: var(--velo); }
+.griglia span { font-size: 22px; line-height: 1.15; }
+.griglia img { height: 42px; }
+.griglia b { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 15px; }
+.griglia .lungo b { font-size: 12.5px; }
+.altri { min-height: 48px; border: 2px solid var(--bordo); border-radius: 14px; color: var(--oro); font-weight: 800; }
+.altri span { color: var(--spento); font-weight: 600; }
+
+.numero { display: grid; grid-template-rows: minmax(60px, 1fr) minmax(0, 4fr); gap: 10px; }
+.numero output { display: grid; place-items: center; color: var(--oro); font-size: 46px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.numero .vuoto { color: var(--spento); font-size: 22px; font-weight: 500; }
+.tasti { display: grid; grid-template: repeat(4, minmax(0, 1fr)) / repeat(3, 1fr); gap: 8px; max-height: 460px; }
+.tasti button { min-height: 0; border-radius: 16px; background: var(--velo); font-size: 28px; font-weight: 700; }
+.tasti .invia { background: linear-gradient(#f8dd9d, #e0a443); font-size: 20px; }
+.tasti .invia:disabled { background: var(--velo); }
+
+#gira { position: fixed; inset: 0; z-index: 2; display: none; place-items: center; background: var(--notte); color: var(--oro); font-size: 28px; font-weight: 800; }
+@media (orientation: landscape) and (max-height: 520px) { #gira { display: grid; } }

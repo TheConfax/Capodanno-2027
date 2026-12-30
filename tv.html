@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Quiz 2027, TV</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="css/base.css">
+<link rel="stylesheet" href="css/tv.css">
+</head>
+<body>
+<canvas id="cielo"></canvas>
+<canvas id="festa"></canvas>
+<main id="scena"><p class="avviso">Mi collego…</p></main>
+<p id="rete" hidden>Senza rete, riprovo…</p>
+<p id="audio" hidden></p>
+<div id="pausa" hidden>
+  <p class="grande">Pausa</p>
+  <p>P per riprendere</p>
+  <button type="button" class="piccolo" data-fai="nuova">Nuova partita</button>
+</div>
+<script src="lib/supabase.js"></script>
+<script src="lib/qrcode.min.js"></script>
+<script type="module" src="js/tv.js"></script>
+</body>
+</html>

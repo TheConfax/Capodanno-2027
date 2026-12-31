@@ -5,9 +5,9 @@
 const PROGETTO = "oqddxzymqgvkkzvpkdqv.supabase.co";
 const CHIAVE = "sb_publishable_euBd2GH-DAbcOYABr-nr5g_MCcTNP6M";
 
-export const CANALE_TV = "quiz2027-tv";
-export const CANALE_TELEFONI = "quiz2027-telefoni";
-export const canaleTelefono = id => "quiz2027-telefono-" + id;
+export const CANALE_TV = "capodanno2027-tv";
+export const CANALE_TELEFONI = "capodanno2027-telefoni";
+export const canaleTelefono = id => "capodanno2027-telefono-" + id;
 
 /* messaggi: [{ topic, event, payload }]. Fallisce se il server non li accetta. */
 export async function invia(messaggi) {

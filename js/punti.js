@@ -2,8 +2,8 @@
    risposte: { n: { r, ms } }, con ms = tempo impiegato. */
 
 /* Restituisce { punti: { n: presi }, conteggi, primi }.
-   conteggi: quante volte è stata scelta ogni risposta (normale, finale) o ogni giocatore (voto).
-   primi: i più votati (voto) oppure [n, posizione] dal più vicino al più lontano (numero).
+   conteggi: quante volte è stata scelta ogni risposta (normale, finale, sondaggio) o ogni giocatore (voto, bonus, malus).
+   primi: i più votati (voto, bonus, malus) oppure [n, posizione] dal più vicino al più lontano (numero).
    soluzione: l'indice giusto (normale, finale) o gli indici nell'ordine giusto (sequenza). */
 export function assegna(domanda, durata, risposte, soluzione) {
   const punti = {}, conteggi = {};
@@ -20,65 +20,49 @@ export function assegna(domanda, durata, risposte, soluzione) {
 
   for (const x of date) conteggi[x.r] = (conteggi[x.r] || 0) + 1;
 
-  if (domanda.tipo === "voto") {
+  if (domanda.tipo === "sondaggio") return { punti, conteggi, primi: [] };
+
+  if (["voto", "bonus", "malus"].includes(domanda.tipo)) {
     const massimo = Math.max(...Object.values(conteggi));
     const primi = Object.keys(conteggi).map(Number).filter(n => conteggi[n] === massimo);
+    if (domanda.tipo !== "voto") {
+      for (const n of primi) punti[n] = domanda.tipo === "bonus" ? 500 : -1000;
+      return { punti, conteggi, primi };
+    }
     for (const x of date) if (primi.includes(x.r)) punti[x.n] = 500;
     for (const n of primi) punti[n] = (punti[n] || 0) + 300;
     return { punti, conteggi, primi };
   }
 
+  /* Conta il ritardo sul primo che risponde giusto, non il tempo dall'inizio: su una domanda difficile si pensa di più. */
   const massimo = domanda.tipo === "finale" ? 2000 : 1000;
-  for (const x of date) {
-    if (String(x.r) === String(soluzione)) punti[x.n] = Math.round(massimo * (1 - x.ms / durata / 2));
-  }
+  const bene = date.filter(x => String(x.r) === String(soluzione)), primo = Math.min(...bene.map(x => x.ms));
+  for (const x of bene) punti[x.n] = Math.round(massimo * (1 - (x.ms - primo) / durata / 2));
   return { punti, conteggi, primi: [] };
 }
 
-/* I premi di fine partita, nell'ordine in cui si scoprono: [{ premio, chi, valore }]. chi: i numeri dei premiati,
-   tutti quelli a pari merito. valore: millisecondi, quante risposte oppure, per la sparata, [scritto, giusto].
-   storia: le domande chiuse, senza i voti, come { q, risposte, giuste }, con giuste = chi ha risposto bene.
-   Manca il premio che nessuno ha meritato. */
-export function premi(domande, storia) {
-  const secca = q => ["normale", "finale"].includes(domande[q].tipo);
-  const date = storia.flatMap(({ q, risposte, giuste }) =>
-    Object.entries(risposte).map(([n, x]) => ({ ...x, q, n: Number(n), bene: giuste.includes(Number(n)) })));
-  const secche = date.filter(x => secca(x.q)), quante = storia.filter(({ q }) => secca(q)).length;
-  const giocatori = [...new Set(date.map(x => x.n))];
+/* Sotto questi millisecondi una risposta è veloce. */
+const VELOCE = 3000;
 
-  /* Chi ha risposto a poche domande non fa media. */
-  const lente = giocatori.map(n => [n, secche.filter(x => x.n === n)])
-    .filter(([, sue]) => sue.length && sue.length >= quante / 2)
-    .map(([n, sue]) => [n, sue.reduce((somma, x) => somma + x.ms, 0) / sue.length]);
+/* La cosa più notevole dell'ultima domanda chiusa: { tipo, n, valore } oppure null. valore: millisecondi
+   o quante giuste di fila. storia: le domande chiuse, senza voti, bonus, malus e sondaggi, come { q, risposte, giuste },
+   con giuste = chi ha risposto bene. recenti: i tipi da non ripetere. */
+export function notizia(domande, storia, recenti) {
+  const { q, risposte, giuste } = storia.at(-1);
+  if (domande[q].tipo === "numero") return null;
+  const date = Object.entries(risposte).map(([n, x]) => ({ n: Number(n), ms: x.ms })).sort((a, b) => a.ms - b.ms);
+  const bene = date.filter(x => giuste.includes(x.n)), male = date.filter(x => !giuste.includes(x.n));
 
   /* I numeri non hanno un giusto o sbagliato: non allungano la serie e non la interrompono. */
-  const conGiusta = storia.filter(({ q }) => domande[q].tipo !== "numero");
-  const serie = giocatori.map(n => {
-    let fila = 0, massima = 0;
-    for (const { giuste } of conGiusta) massima = Math.max(massima, fila = giuste.includes(n) ? fila + 1 : 0);
-    return [n, massima];
-  });
-  const totali = giocatori.map(n => [n, conGiusta.filter(({ giuste }) => giuste.includes(n)).length]);
+  const conGiusta = storia.filter(s => domande[s.q].tipo !== "numero").reverse();
+  const fila = n => { const i = conGiusta.findIndex(s => !s.giuste.includes(n)); return i < 0 ? conGiusta.length : i; };
+  /* L'ordinamento è stabile: a pari serie vince chi ha risposto prima. */
+  const [serie] = bene.map(x => ({ n: x.n, valore: fila(x.n) })).sort((a, b) => b.valore - a.valore);
 
-  /* In proporzione al numero giusto, così domande con numeri grandi e piccoli si confrontano. */
-  const errore = x => Math.abs(x.r - domande[x.q].giusta) / domande[x.q].giusta;
-  const [sparata] = date.filter(x => domande[x.q].tipo === "numero" && errore(x)).sort((a, b) => errore(b) - errore(a));
-
-  const tempi = bene => secche.filter(x => x.bene === bene).map(x => [x.n, x.ms]);
   return [
-    { premio: "lumaca", ...estremi(lente, Math.max) },
-    { premio: "grilletto", ...estremi(tempi(false), Math.min) },
-    { premio: "sparata", chi: sparata ? [sparata.n] : [], valore: sparata && [sparata.r, domande[sparata.q].giusta] },
-    { premio: "fulmine", ...estremi(tempi(true), Math.min) },
-    { premio: "serie", ...estremi(serie.filter(([, v]) => v > 1), Math.max) },
-    { premio: "cervellone", ...estremi(totali.filter(([, v]) => v), Math.max) },
-  ].filter(({ chi }) => chi.length);
-}
-
-/* valori: [[n, valore]]. quale: Math.max o Math.min. */
-function estremi(valori, quale) {
-  const valore = quale(...valori.map(([, v]) => v));
-  return { chi: [...new Set(valori.filter(([, v]) => v === valore).map(([n]) => n))], valore };
+    bene.length && bene[0].ms < VELOCE && { tipo: "fulmine", n: bene[0].n, valore: bene[0].ms },
+    male.length && male[0].ms < VELOCE && { tipo: "grilletto", n: male[0].n, valore: male[0].ms },
+    serie && serie.valore > 2 && { tipo: "serie", ...serie },  ].find(x => x && !recenti.includes(x.tipo)) || null;
 }
 
 /* { n: posizione }. A parità di punti la posizione è la stessa: 1, 1, 3. */

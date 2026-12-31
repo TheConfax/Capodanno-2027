@@ -3,7 +3,7 @@
 
 import { ImageSegmenter, FaceDetector } from "../lib/mediapipe/vision_bundle.js";
 
-const LATO = 360, BORDO = 7, LATO_FACCIA = 96;
+const LATO = 360, BORDO = 7, LATO_FACCIA = 192;
 const LIB = "lib/mediapipe/";
 const WASM = { wasmLoaderPath: LIB + "vision_wasm_internal.js", wasmBinaryPath: LIB + "vision_wasm_internal.wasm" };
 

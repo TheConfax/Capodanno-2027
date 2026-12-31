@@ -11,7 +11,6 @@ h1 { font-weight: 800; line-height: 1.12; text-wrap: balance; }
 .nome { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 .inizia { padding: 1.6rem 6rem; border-radius: 1.6rem; background: linear-gradient(#f8dd9d, #e0a443); color: var(--inchiostro); font-size: 4.4rem; font-weight: 800; }
-.inizia:disabled { background: var(--velo); color: var(--spento); cursor: default; }
 .piccolo { padding: 1rem 2.2rem; border: .2rem solid var(--bordo); border-radius: 1rem; background: rgba(7, 11, 38, .7); color: var(--spento); font-size: 2.2rem; }
 
 .avviso { text-align: center; font-size: 4.4rem; }
@@ -39,6 +38,8 @@ h1 { font-weight: 800; line-height: 1.12; text-wrap: balance; }
 .riquadri .nome { max-width: 100%; }
 .nomi.riquadri .volto { align-self: center; height: 10.4rem; margin-top: -1rem; }
 .nomi.riquadri.sotto { grid-template-columns: repeat(9, 1fr); }
+/* Fino a 12 bastano due righe da sei, e i nomi lunghi ci stanno */
+.nomi.riquadri.sotto:not(:has(:nth-child(13))) { grid-template-columns: repeat(6, 1fr); }
 .nomi.riquadri.sotto li { height: 18rem; }
 .riquadri.sotto .emoji { font-size: 9rem; }
 .nomi.riquadri.sotto .volto { height: 15rem; }
@@ -51,10 +52,16 @@ h1 { font-weight: 800; line-height: 1.12; text-wrap: balance; }
 .attesa { display: grid; grid-template-columns: 56rem 1fr; gap: 7rem; }
 .invito { align-self: center; text-align: center; color: var(--spento); }
 .invito .link { margin: 2.6rem 0 1rem; color: var(--testo); font-size: 3.6rem; font-weight: 800; overflow-wrap: anywhere; }
-.arrivi { display: grid; grid-template-rows: 38rem auto 1fr auto; min-width: 0; min-height: 0; }
+.arrivi { display: grid; grid-template-rows: auto 30rem auto minmax(0, 1fr); min-width: 0; min-height: 0; }
+/* I riquadri riempiono la lista (vedi piuGrandi in tv.js), e facce e nomi crescono con loro */
+.arrivi .nomi.riquadri { align-content: stretch; justify-content: center; }
+.arrivi .nomi.riquadri li { container-type: size; height: auto; }
+.arrivi .nomi.riquadri .volto { flex: 1; width: 100%; height: auto; min-height: 0; object-fit: contain; object-position: bottom; }
+.arrivi .riquadri .emoji { flex: 1; display: grid; place-items: center; min-height: 0; font-size: 52cqmin; line-height: 1; }
+.arrivi .riquadri .nome { font-size: clamp(2.2rem, 14cqmin, 4.6rem); }
+.arrivi h1 { text-align: center; font-size: 8rem; line-height: 1; }
 .insegna { display: block; width: 100%; height: 100%; }
 .quanti { margin: 1.4rem 0 1.6rem; color: var(--oro); font-size: 4rem; font-weight: 800; }
-.arrivi .inizia { justify-self: end; margin-top: 1.4rem; }
 
 /* Domanda */
 .domanda { display: grid; grid-template: auto minmax(0, 1fr) 40rem / minmax(0, 1fr) 46rem; gap: 2.4rem 5rem; }
@@ -77,6 +84,7 @@ header b { padding: .4rem 2.2rem; border-radius: 3rem; background: linear-gradie
 
 .risposte { display: grid; grid-template: repeat(2, minmax(0, 1fr)) / repeat(2, minmax(0, 1fr)); gap: 2.4rem; }
 .risposte.due { grid-template-rows: minmax(0, 1fr); }
+.risposte.tre { grid-template: repeat(3, minmax(0, 1fr)) / minmax(0, 1fr); }
 .risposte li { display: flex; align-items: center; gap: 3.4rem; min-height: 0; padding: 0 4rem; border-radius: 2.4rem; }
 .risposte .forma { flex: none; width: 9rem; height: 9rem; }
 /* safe: il testo troppo alto sborda solo in basso, dove adatta() riesce a misurarlo */
@@ -107,28 +115,38 @@ header b { padding: .4rem 2.2rem; border-radius: 3rem; background: linear-gradie
 .con-foto .nomi.riquadri.sotto .volto { height: 13.4rem; }
 
 /* Rivelazione: sotto ogni risposta, chi l'ha scelta */
-.con-foto.rivelata { grid-template-rows: auto 11rem minmax(0, 1fr) 45rem; }
+.rivelata { grid-template-rows: auto minmax(0, 1fr) 58rem; }
+.con-foto.rivelata { grid-template-rows: auto 12rem minmax(0, 1fr) 58rem; gap: 2rem 4rem; }
 .con-foto .giuste { display: flex; align-items: center; gap: 2.4rem; }
-.con-foto .giuste b { font-size: 11rem; }
-.risposte li:has(.facce) { display: grid; grid-template: minmax(0, 1fr) 8.6rem / auto minmax(0, 1fr) auto; row-gap: .4rem; padding-top: 1rem; padding-bottom: .8rem; }
-.facce { grid-column: 1 / -1; display: flex; gap: 1rem; min-width: 0; }
+.con-foto .giuste b { font-size: 9rem; }
+.rivelata .fianco { gap: .8rem; }
+.con-foto .giuste:has(+ .notizia) { gap: 1.2rem; font-size: 3.2rem; }
+.con-foto .giuste:has(+ .notizia) b { font-size: 4.6rem; }
+.notizia { display: flex; align-items: center; gap: 2rem; justify-self: stretch; height: 11.4rem; padding: 0 2.4rem; border-radius: 2rem; background: linear-gradient(90deg, #e0a443, #f8dd9d); color: var(--inchiostro); font-size: 3.2rem; font-weight: 600; animation: arriva .5s 1s backwards ease-out; }
+.notizia b { display: block; font-size: 4.2rem; font-weight: 900; }
+.notizia p { min-width: 0; }
+.notizia .volto { flex: none; align-self: end; height: 12.4rem; }
+.notizia .emoji { font-size: 8.4rem; line-height: 1; }
+.risposte li:has(.facce) { display: grid; grid-template: minmax(0, 1fr) 14.6rem / auto minmax(0, 1fr) auto; row-gap: .4rem; padding-top: 1rem; padding-bottom: .8rem; }
+.facce { grid-column: 1 / -1; display: flex; gap: .4rem; min-width: 0; }
 .risposte .facce li { flex: 0 1 auto; display: grid; justify-items: center; align-content: end; gap: 0; min-width: 0; padding: 0; font-size: 2.2rem; font-weight: 700; }
 .facce .nome { max-width: 100%; }
-.facce .volto { height: 6.4rem; }
-.facce .emoji { font-size: 4.8rem; line-height: 1.25; }
+.facce .volto { height: 11.8rem; }
+.facce .emoji { font-size: 8.4rem; line-height: 1.25; }
 /* Se non ci stanno tutte si coprono in parte, invece di rimpicciolirsi */
 .facce.molte { gap: 0; }
-.risposte .facce.molte li { flex: 0 1 8rem; justify-items: start; }
+.risposte .facce.molte li { flex: 0 1 14rem; justify-items: start; }
 .risposte .facce.molte li:last-child { flex-shrink: 0; }
 .facce.molte .nome { display: none; }
-.facce.molte .volto { height: 8rem; }
-.facce.molte .emoji { font-size: 6rem; }
+.facce.molte .volto { height: 14rem; }
+.facce.molte .emoji { font-size: 9.6rem; }
+/* Con tre risposte le righe sono larghe e basse: le facce stanno accanto al testo */
+.risposte.tre li:has(.facce) { grid-template: minmax(0, 1fr) / auto minmax(0, 2fr) minmax(0, 3fr) auto; }
+.tre .facce { grid-area: 1 / 3; align-self: end; }
 
 /* Reazioni dai telefoni */
 #lanci { position: fixed; inset: 0; overflow: hidden; pointer-events: none; }
-.lancio { position: absolute; top: 100%; display: flex; align-items: end; font-size: 9rem; line-height: 1.2; }
-.lancio .volto { height: 8rem; margin-left: -1.5rem; }
-.lancio .emoji { margin-left: -1rem; font-size: 5rem; }
+.lancio { position: absolute; top: 100%; font-size: 13rem; line-height: 1.2; }
 
 /* Rivelazione di voto e numero */
 .rivela-voto, .rivela-numero { display: grid; gap: 2.4rem; }
@@ -147,14 +165,52 @@ header b { padding: .4rem 2.2rem; border-radius: 3rem; background: linear-gradie
 .altri, .nessuno { color: var(--spento); text-align: center; }
 .nessuno { font-size: 6rem; align-self: center; }
 
+/* Rivelazione di bonus e malus */
+.verdetto { display: grid; grid-template-rows: auto auto minmax(0, 1fr) auto auto; gap: 2rem; text-align: center; }
+.verdetto h1 { color: var(--oro); font: 800 9rem/1.1 "Bodoni Moda", serif; }
+.verdetto .chi { align-self: center; min-width: 0; font-size: 7rem; font-weight: 800; animation: spunta .6s .8s backwards cubic-bezier(.2, .8, .3, 1.3); }
+.verdetto .chi .emoji { display: block; font-size: 30rem; line-height: 1.2; }
+.verdetto .chi .volto { display: block; height: 40rem; margin: 0 auto; }
+.verdetto .chi .nome { display: block; }
+.verdetto .tanti { display: flex; justify-content: center; align-items: end; gap: 5rem; font-size: 5rem; }
+.verdetto .tanti p { min-width: 0; }
+.cambio { color: var(--c3); font-size: 12rem; font-weight: 900; line-height: 1; animation: spunta .6s 1.4s backwards cubic-bezier(.2, .8, .3, 1.3); }
+.malus .cambio { color: var(--c0); }
+.dettaglio { font-size: 3.2rem; font-weight: 600; }
+@keyframes spunta { from { opacity: 0; transform: scale(.7); } }
+
+/* Torta dei sondaggi */
+.torta { display: grid; grid-template: auto 14rem minmax(0, 1fr) / 74rem minmax(0, 1fr); gap: 2.4rem 7rem; }
+.torta .testo { grid-column: 1 / -1; }
+.fette { width: 74rem; height: 74rem; align-self: center; border-radius: 50%; mask: conic-gradient(#000 var(--giro), transparent 0); animation: riempi 1.4s ease-out backwards; }
+.torta .risposte { grid-template: none; grid-auto-rows: minmax(0, 18rem); align-content: center; }
+.torta .conta { font-size: 10rem; }
+/* Dichiarato come angolo, altrimenti il browser non saprebbe animarlo */
+@property --giro { syntax: "<angle>"; inherits: false; initial-value: 1turn; }
+@keyframes riempi { from { --giro: 0turn; } }
+
+/* Punti doppi */
+.doppi { display: grid; align-content: center; justify-items: center; gap: 4rem; text-align: center; }
+.doppi h1 { color: var(--oro); font: 800 27rem/1 "Bodoni Moda", serif; animation: spunta .7s backwards cubic-bezier(.2, .8, .3, 1.3); }
+.doppi p { font-size: 7rem; font-weight: 700; animation: spunta .5s .7s backwards; }
+
 /* Classifica */
-.classifica { display: grid; grid-template: auto 1fr / 1fr 30rem; gap: 3rem 6rem; }
-.classifica h1 { grid-column: 1 / -1; color: var(--oro); font: 800 10rem/1.1 "Bodoni Moda", serif; }
-.classifica ol { display: grid; align-content: start; gap: 1.8rem; }
-.classifica li { display: flex; align-items: center; gap: 3rem; height: 13.4rem; padding: 0 4rem; border-radius: 2.4rem; background: rgba(21, 30, 82, .82); font-size: 5.6rem; font-weight: 700; animation: arriva .45s calc(var(--i) * 70ms) backwards ease-out; }
+.classifica { display: grid; grid-template: auto 1fr / 1fr 30rem; gap: 2.4rem 6rem; }
+.classifica h1 { grid-column: 1 / -1; color: var(--oro); font: 800 8rem/1.1 "Bodoni Moda", serif; }
+/* Alta cinque righe precise, più lo spazio per i cappelli, che escono dalla prima. */
+.finestra { height: 87.2rem; margin-top: -1.4rem; padding-top: 1.4rem; min-width: 0; overflow: hidden; }
+.classifica ol { display: grid; align-content: start; gap: 1.2rem; }
+/* 17.4rem = una riga e il suo spazio */
+.scorre ol { animation: risali var(--salita) var(--partenza) backwards cubic-bezier(.45, 0, .25, 1); }
+.classifica.scorre li { animation: none; }
+@keyframes risali { from { transform: translateY(calc(var(--sotto) * -17.4rem)); } }
+#scena.ferma * { animation-play-state: paused; }
+.classifica li { display: flex; align-items: center; gap: 3rem; height: 16.2rem; padding: 0 4rem; border-radius: 2.4rem; background: rgba(21, 30, 82, .82); font-size: 5.6rem; font-weight: 700; animation: arriva .45s calc(var(--i) * 70ms) backwards ease-out; }
 .classifica li:first-child { background: linear-gradient(90deg, #e0a443, #f8dd9d); color: var(--inchiostro); }
 .classifica .posto { width: 7rem; font-size: 7rem; }
-.classifica .chi { flex: 1; min-width: 0; }
+.classifica .chi { flex: 1; display: flex; align-items: center; gap: 1.6rem; min-width: 0; height: 100%; }
+.classifica .volto { flex: none; align-self: end; height: 17.4rem; }
+.classifica .emoji { font-size: 11rem; line-height: 1; }
 .classifica .punti { width: 21rem; text-align: right; font-size: 6.4rem; font-variant-numeric: tabular-nums; }
 .mossa { width: 14rem; font-size: 4rem; text-align: right; white-space: nowrap; }
 .su { color: var(--c3); }
@@ -164,25 +220,6 @@ header b { padding: .4rem 2.2rem; border-radius: 3rem; background: linear-gradie
 .classifica aside { align-self: end; color: var(--spento); text-align: center; font-size: 2.6rem; }
 .classifica aside p { margin-top: 1.4rem; }
 @keyframes arriva { from { opacity: 0; transform: translateX(-4rem); } }
-
-/* Premi */
-.premi { display: grid; grid-template-rows: auto minmax(0, 1fr); gap: 3rem; }
-.premi h1 { color: var(--oro); font: 800 10rem/1.1 "Bodoni Moda", serif; }
-.premi ol { display: grid; grid-template: repeat(2, minmax(0, 1fr)) / repeat(3, minmax(0, 1fr)); gap: 2.4rem; min-height: 0; }
-.premi li { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; gap: 1rem; padding: 2.4rem 2rem; border-radius: 2.4rem; background: rgba(21, 30, 82, .82); text-align: center; animation: spunta .5s calc(.4s + var(--i) * 1.8s) backwards cubic-bezier(.2, .8, .3, 1.3); }
-.premi .bello { background: linear-gradient(#f8dd9d, #e0a443); color: var(--inchiostro); }
-.premi h2 { color: var(--oro); font-size: 4.4rem; font-weight: 800; }
-.premi .bello h2 { color: inherit; }
-.premi .chi { align-self: center; min-width: 0; font-size: 4.4rem; font-weight: 800; }
-.premi .chi .emoji { display: block; font-size: 10rem; line-height: 1.2; }
-.premi .chi .volto { display: block; height: 16rem; margin: 0 auto; }
-.premi .chi .nome { display: block; }
-.premi .tanti { display: flex; justify-content: center; align-items: end; gap: 1.6rem; font-size: 2.8rem; }
-.premi .tanti p { min-width: 0; }
-.premi .tanti .emoji { font-size: 7.5rem; }
-.premi .tanti .volto { height: 11rem; }
-.dettaglio { font-size: 3.2rem; font-weight: 600; }
-@keyframes spunta { from { opacity: 0; transform: scale(.7); } }
 
 /* Podio */
 .podio { position: relative; display: grid; grid-template-rows: 36rem 1fr; gap: 2rem; padding-bottom: 0 !important; }

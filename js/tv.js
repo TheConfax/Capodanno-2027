@@ -2,28 +2,37 @@
 
 import { domande } from "../domande.js";
 import { ascolta, invia, idCasuale, esc, CANALE_TV, CANALE_TELEFONI, canaleTelefono } from "./rete.js";
-import { assegna, posizioni, premi } from "./punti.js";
+import { assegna, posizioni, notizia } from "./punti.js";
 import { FORME } from "./forme.js";
 import { cielo, insegna, Festa } from "./luci.js";
 import { figurina } from "./figurina.js";
 import * as suoni from "./suoni.js";
 
-const DURATA = { normale: 15000, sequenza: 25000, voto: 20000, numero: 25000, finale: 15000, rivela: 8000, classifica: 6000, premi: 18000 };
+/* podio: quanto ci mette a salire il primo in tv.css. Il tempo lì non scorre: serve ai telefoni per non anticiparlo. */
+const DURATA = { normale: 15000, sequenza: 25000, voto: 20000, bonus: 20000, malus: 20000, sondaggio: 20000, numero: 25000, finale: 15000, rivela: 8000, torta: 5000, classifica: 6000, doppi: 4500, podio: 5200 };
+/* Si risponde scegliendo un giocatore. */
+const traFacce = tipo => ["voto", "bonus", "malus"].includes(tipo);
+/* Nessuno indovina: restano fuori dalle notizie. */
+const senzaGiusta = tipo => traFacce(tipo) || tipo === "sondaggio";
 /* Un telefono bloccato smette di farsi sentire: resta tra i collegati per questo tempo. */
 const ASSENTE_DOPO = 120000;
 /* Prova alla cieca: niente soluzioni, punti e classifiche, né qui né sui telefoni. */
 const cieca = new URLSearchParams(location.search).get("blind") === "1";
-const MEMORIA = cieca ? "quiz2027-tv-blind" : "quiz2027-tv";
+const MEMORIA = cieca ? "capodanno2027-tv-blind" : "capodanno2027-tv";
 const NOMI_IN_GRIGLIA = 40;
 /* Fino a questi giocatori i nomi stanno in riquadri con la faccia grande, e i telefoni ricevono le facce da votare.
    Oltre, si passa alle righe e alle emoji: le facce di tutti non starebbero nel peso massimo di un messaggio. */
 const NOMI_IN_RIQUADRI = 18;
+/* La classifica parte dall'ultimo, risale e si ferma su questi. */
+const PRIMI = 5;
+/* Millisecondi: fermo in fondo, salita per ogni riga e al massimo, fermo sui primi. */
+const PARTENZA = 800, SALITA_RIGA = 700, SALITA = 3500, ARRIVO = 4000;
 /* Alla rivelazione, chi ha dato la stessa risposta: oltre questi restano solo le facce, una sull'altra. */
 const NOMI_PER_RISPOSTA = 4;
 /* Nello stesso ordine dei pulsanti in index.html. */
 const REAZIONI = ["❤️", "😂", "💩"];
 /* Fuori dallo stato, che si salva ogni secondo. Restano anche per la partita dopo. */
-const MEMORIA_FIGURINE = "quiz2027-figurine";
+const MEMORIA_FIGURINE = "capodanno2027-figurine";
 /* { id del telefono: { cappello, corona, faccia } } */
 const figurine = JSON.parse(localStorage.getItem(MEMORIA_FIGURINE)) || {};
 
@@ -47,11 +56,11 @@ let ultimo = performance.now();
 
 const nuovoStato = () => ({
   partita: idCasuale(), v: 0, fase: "attesa", q: -1, restano: 0, pausa: false,
-  giocatori: [], prossimo: 1, risposte: {}, opzioni: [], esito: null, prima: {}, storia: [],
+  giocatori: [], prossimo: 1, risposte: {}, opzioni: [], esito: null, prima: {}, storia: [], notizie: [],
 });
 const salva = () => localStorage.setItem(MEMORIA, JSON.stringify(S));
 const domanda = () => domande[S.q];
-const aTempo = () => ["domanda", "rivela", "classifica", "premi"].includes(S.fase);
+const aTempo = () => ["domanda", "rivela", "torta", "classifica", "doppi"].includes(S.fase);
 const collegati = () => S.giocatori.filter(g => Date.now() - g.visto < ASSENTE_DOPO);
 const perNome = lista => [...lista].sort((a, b) => a.nome.localeCompare(b.nome, "it"));
 const giocatore = n => S.giocatori.find(g => g.n === n);
@@ -65,16 +74,22 @@ function scorri() {
 function vai(fase) {
   S.fase = fase;
   S.pausa = false;
-  S.restano = fase === "domanda" ? DURATA[domanda().tipo] : DURATA[fase] || 0;
+  S.restano = fase === "domanda" ? DURATA[domanda().tipo]
+    : fase === "classifica" && salita() ? PARTENZA + salita() + ARRIVO
+    : DURATA[fase] || 0;
   ultimo = performance.now();
   pubblica();
   disegna();
   if (fase === "domanda") suoni.domanda(domanda().tipo === "finale");
   else if (fase === "rivela") suoni.rivela();
   else if (fase === "classifica") suoni.classifica(Math.min(5, S.giocatori.length));
-  else if (fase === "premi") suoni.premi(premi(domande, S.storia).length);
+  else if (fase === "torta") suoni.classifica(domanda().risposte.length);
+  else if (fase === "doppi") suoni.domanda(true);
   else if (fase === "podio") suoni.podio();
 }
+
+/* Quanto dura la salita della classifica: 0 se ci stanno tutti senza scorrere. */
+const salita = () => Math.min(SALITA, SALITA_RIGA * Math.max(0, S.giocatori.length - PRIMI));
 
 function avanti() {
   if (S.fase === "attesa") {
@@ -82,14 +97,22 @@ function avanti() {
   } else if (S.fase === "domanda") {
     chiudi();
   } else if (S.fase === "rivela") {
-    if (S.q === domande.length - 1) vai(!cieca && premi(domande, S.storia).length ? "premi" : "podio");
-    else if (cieca) prossimaDomanda();
+    const { tipo } = domanda();
+    if (S.q === domande.length - 1) vai("podio");
+    else if (tipo === "sondaggio" && Object.keys(S.risposte).length) vai("torta");
+    /* Dalle finali in poi chi è in testa si scopre solo sul podio. */
+    else if (cieca || tipo === "sondaggio" || tipo === "finale") prosegui();
     else vai("classifica");
-  } else if (S.fase === "classifica") {
+  } else if (S.fase === "torta" || S.fase === "classifica") {
+    prosegui();
+  } else if (S.fase === "doppi") {
     prossimaDomanda();
-  } else if (S.fase === "premi") {
-    vai("podio");
   }
+}
+
+function prosegui() {
+  if (domande[S.q + 1].tipo === "finale" && domanda().tipo !== "finale") vai("doppi");
+  else prossimaDomanda();
 }
 
 function prossimaDomanda() {
@@ -97,7 +120,7 @@ function prossimaDomanda() {
   S.risposte = {};
   S.esito = null;
   const { tipo, risposte } = domanda();
-  S.opzioni = tipo === "voto" ? perNome(collegati()).map(g => g.n) : tipo === "sequenza" ? mescola(risposte.length) : [];
+  S.opzioni = traFacce(tipo) ? perNome(collegati()).map(g => g.n) : tipo === "sequenza" ? mescola(risposte.length) : [];
   vai("domanda");
 }
 
@@ -121,8 +144,12 @@ function chiudi() {
   S.prima = S.q === 0 ? {} : posizioni(S.giocatori);
   S.esito = assegna(domanda(), DURATA[domanda().tipo], S.risposte, soluzione());
   if (cieca) S.esito.punti = {};
-  for (const g of S.giocatori) g.punti += S.esito.punti[g.n] || 0;
-  if (domanda().tipo !== "voto") S.storia.push({ q: S.q, risposte: S.risposte, giuste: Object.keys(S.esito.punti).map(Number) });
+  for (const g of S.giocatori) g.punti = Math.max(0, g.punti + (S.esito.punti[g.n] || 0));
+  const { tipo } = domanda();
+  if (!senzaGiusta(tipo)) S.storia.push({ q: S.q, risposte: S.risposte, giuste: Object.keys(S.esito.punti).map(Number) });
+  /* Una per domanda, anche se non c'è: così un tipo torna solo dopo due domande senza. Alla cieca direbbe chi ha indovinato. */
+  const recenti = S.notizie.slice(-2).map(x => x && x.tipo);
+  S.notizie.push(cieca || senzaGiusta(tipo) ? null : notizia(domande, S.storia, recenti));
   vai("rivela");
 }
 
@@ -151,16 +178,18 @@ function perTelefoni() {
   if (S.q >= 0) {
     p.tipo = domanda().tipo;
     p.durata = DURATA[p.tipo];
+    p.segreti = p.tipo === "finale" && S.fase !== "podio";
     if (domanda().risposte) p.quante = domanda().risposte.length;
   }
-  if (S.fase === "domanda" && p.tipo === "voto") {
-    const conFacce = S.opzioni.length <= NOMI_IN_RIQUADRI;
-    p.opzioni = S.opzioni.map(n => { const g = giocatore(n); return [n, g.nome, g.emoji, conFacce && figurine[g.id]?.faccia]; });
+  if (S.fase === "domanda" && traFacce(p.tipo)) {
+    const conFacce = S.opzioni.length <= NOMI_IN_RIQUADRI, pos = posizioni(S.giocatori);
+    p.opzioni = S.opzioni.map(n => { const g = giocatore(n); return [n, g.nome, g.emoji, conFacce && figurine[g.id]?.faccia, !cieca && pos[n]]; });
   }
   if (S.esito) {
     const pos = posizioni(S.giocatori);
-    p.esiti = Object.fromEntries(S.giocatori.map(g => [g.n, [S.esito.punti[g.n] || 0, g.punti, pos[g.n]]]));
-    if (!cieca) p.soluzione = p.tipo === "voto" ? S.esito.primi : p.tipo === "numero" ? domanda().giusta : soluzione();
+    /* Nelle finali punti e posizione non partono nemmeno: solo se l'ha presa. */
+    p.esiti = Object.fromEntries(S.giocatori.map(g => [g.n, p.segreti ? [S.esito.punti[g.n] ? 1 : 0] : [S.esito.punti[g.n] || 0, g.punti, pos[g.n]]]));
+    if (!cieca && p.tipo !== "sondaggio") p.soluzione = traFacce(p.tipo) ? S.esito.primi : p.tipo === "numero" ? domanda().giusta : soluzione();
   }
   return p;
 }
@@ -239,16 +268,16 @@ function ricevi(evento, dati) {
   } else if (evento === "foto" && g) {
     ritrai(g, dati.foto);
   } else if (evento === "reazione" && g && S.fase === "rivela" && REAZIONI[dati.r]) {
-    lancia(g, REAZIONI[dati.r]);
+    lancia(REAZIONI[dati.r]);
   }
 }
 
-/* Sale dove non copre facce e conteggi, e sparisce: in mezzo alle righe di voto e numero, altrimenti
-   lungo il bordo sinistro o tra la foto e le risposte. */
-function lancia(g, reazione) {
-  const p = document.createElement("p"), corsie = ["voto", "numero"].includes(domanda().tipo) ? [46, 62] : [0, 74];
+/* Sale dove non copre facce e conteggi, e sparisce: in mezzo alle righe di voto e numero, ai lati di bonus e malus,
+   altrimenti lungo il bordo sinistro o tra la foto e le risposte. */
+function lancia(reazione) {
+  const p = document.createElement("p"), corsie = { voto: [46, 62], numero: [46, 62], bonus: [4, 168], malus: [4, 168] }[domanda().tipo] || [0, 74];
   p.className = "lancio";
-  p.innerHTML = `<span class="reazione">${reazione}</span>${volto(g, "cappello")}`;
+  p.textContent = reazione;
   p.style.left = corsie[Math.floor(Math.random() * 2)] + Math.random() * 4 + "rem";
   $("#lanci").append(p);
   const gira = Math.random() * 40 - 20;
@@ -279,7 +308,7 @@ function segnaVisto(g) {
 }
 
 function registra(g, { q, r }) {
-  if (S.fase !== "domanda" || q !== S.q || S.risposte[g.n] || !valida(r)) return;
+  if (S.fase !== "domanda" || q !== S.q || S.risposte[g.n] || !valida(r) || ["bonus", "malus"].includes(domanda().tipo) && r === g.n) return;
   S.risposte[g.n] = { r, ms: DURATA[domanda().tipo] - S.restano };
   salva();
   mostraPresenti();
@@ -289,7 +318,7 @@ function registra(g, { q, r }) {
 
 function valida(r) {
   const { tipo, risposte } = domanda();
-  if (tipo === "voto") return S.opzioni.includes(r);
+  if (traFacce(tipo)) return S.opzioni.includes(r);
   if (tipo === "sequenza") return Array.isArray(r) && r.length === risposte.length && risposte.every((_, i) => r.includes(i));
   return Number.isSafeInteger(r) && r >= 0 && (tipo === "numero" || r < risposte.length);
 }
@@ -329,26 +358,28 @@ function adatta(el, massimo, minimo) {
 
 const secondi = ms => (ms / 1000).toLocaleString("it-IT", { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + " secondi";
 
-/* premio: [titolo, dettaglio, è un premio bello] */
-const PREMI = {
-  lumaca: ["🐌 La lumaca", ms => `in media ${secondi(ms)} a risposta`],
-  grilletto: ["🔫 Grilletto facile", ms => `sbagliata in ${secondi(ms)}`],
-  sparata: ["🤥 La sparata", ([scritto, giusto]) => `ha scritto ${numero(scritto)}, era ${numero(giusto)}`],
-  fulmine: ["⚡ Il fulmine", ms => `giusta in ${secondi(ms)}`, true],
-  serie: ["🔥 Inarrestabile", n => `${n} giuste di fila`, true],
-  cervellone: ["🧠 Il cervellone", n => quanti(n, "risposta giusta", "risposte giuste"), true],
-};
+/* tipo: [titolo, dettaglio dopo il nome] */
+const NOTIZIE = {
+  fulmine: ["⚡ Fulmine", ms => `l'ha presa in ${secondi(ms)}`],
+  grilletto: ["🔫 Grilletto facile", ms => `ha sbagliato in ${secondi(ms)}`],
+  serie: ["🔥 Inarrestabile", n => `ne ha prese ${n} di fila`],};
+
+function barra() {
+  const x = S.notizie.at(-1);
+  if (!x) return "";
+  const [titolo, dettaglio] = NOTIZIE[x.tipo], g = giocatore(x.n);
+  return `<div class="notizia">${volto(g, "cappello")}<p><b>${titolo}</b>${esc(g.nome)} ${dettaglio(x.valore)}</p></div>`;
+}
 
 const SCHERMATE = {
   attesa: () => `
     <section class="attesa">
       <div class="invito">${qr()}<p class="link">${esc(linkBreve)}</p><p>Inquadra il codice e gioca dal telefono</p></div>
       <div class="arrivi">
+        <h1>Capodanno</h1>
         <canvas class="insegna"></canvas>
         <p class="quanti" id="quanti"></p>
-        <ul class="nomi" id="nomi"></ul>
-        <button type="button" class="inizia" data-fai="avanti" id="inizia">Inizia</button>
-      </div>
+        <ul class="nomi" id="nomi"></ul>      </div>
     </section>`,
 
   domanda: () => `
@@ -360,7 +391,7 @@ const SCHERMATE = {
         <div class="tempo" id="tempo"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="45"/><circle class="resta" cx="50" cy="50" r="45" pathLength="1"/></svg><span id="secondi"></span></div>
         <p class="risposto" id="risposto"></p>
       </div>
-      ${domanda().tipo === "voto"
+      ${traFacce(domanda().tipo)
         ? `<ul class="nomi sotto" id="opzioni">${griglia(S.opzioni.map(giocatore))}</ul>`
         : domanda().tipo === "numero"
           ? '<p class="invito-numero sotto">Scrivi il numero sul telefono</p>'
@@ -371,6 +402,8 @@ const SCHERMATE = {
     const { tipo } = domanda();
     if (tipo === "voto") return `
       <section class="rivela-voto">${testata()}<h1 class="testo breve">${esc(domanda().testo)}</h1>${votati()}</section>`;
+    if (tipo === "bonus" || tipo === "malus") return `
+      <section class="verdetto ${tipo}">${testata()}<h1>${tipo === "bonus" ? "Il regalo va a…" : "Il Gran Consiglio ha deciso"}</h1>${scelti()}</section>`;
     if (tipo === "numero" && !cieca) return `
       <section class="rivela-numero">${testata()}<h1 class="testo breve">${esc(domanda().testo)}</h1>
         <p class="esatto">${numero(domanda().giusta)}</p>${vicini()}</section>`;
@@ -380,38 +413,40 @@ const SCHERMATE = {
         ${testata()}
         ${foto()}
         <h1 class="testo">${esc(domanda().testo)}</h1>
-        <div class="fianco"><p class="giuste">${cieca
+        <div class="fianco"><p class="giuste">${cieca || tipo === "sondaggio"
           ? `<b>${date}</b> ${date === 1 ? "risposta data" : "risposte date"}`
-          : `<b>${giuste}</b> ${giuste === 1 ? "risposta giusta" : "risposte giuste"}`}</p></div>
+          : `<b>${giuste}</b> ${giuste === 1 ? "risposta giusta" : "risposte giuste"}`}</p>${barra()}</div>
         ${tipo === "numero" ? '<p class="invito-numero sotto">Soluzione nascosta</p>' : risposte()}
+      </section>`;
+  },
+
+  torta: () => {
+    const { testo, risposte } = domanda(), date = Object.keys(S.risposte).length;
+    const parti = risposte.map((_, i) => (S.esito.conteggi[i] || 0) / date);
+    const fino = i => parti.slice(0, i + 1).reduce((somma, x) => somma + x, 0);
+    /* Con lo 0 ogni fetta comincia dove finisce quella prima. */
+    return `
+      <section class="torta">${testata()}<h1 class="testo breve">${esc(testo)}</h1>
+        <div class="fette" style="background: conic-gradient(${parti.map((_, i) => `var(--c${i}) 0 ${fino(i)}turn`).join(", ")})"></div>
+        <ol class="risposte">${risposte.map((r, i) => `
+          <li class="c${i}">${FORME[i].svg}<span class="opzione">${esc(r)}</span><b class="conta">${Math.round(parti[i] * 100)}%</b></li>`).join("")}</ol>
       </section>`;
   },
 
   classifica: () => {
     const pos = posizioni(S.giocatori);
-    const primi = [...S.giocatori].sort((a, b) => b.punti - a.punti).slice(0, 5);
+    const tutti = [...S.giocatori].sort((a, b) => b.punti - a.punti);
     return `
-      <section class="classifica">
+      <section class="classifica${salita() ? " scorre" : ""}" style="--sotto:${tutti.length - PRIMI}; --partenza:${PARTENZA}ms; --salita:${salita()}ms">
         <h1>Classifica</h1>
-        <ol>${primi.map((g, i) => `
+        <div class="finestra"><ol>${tutti.map((g, i) => `
           <li style="--i:${i}"><b class="posto">${pos[g.n]}</b><span class="chi">${chi(g)}</span>${mossa(S.prima[g.n], pos[g.n])}<b class="punti">${inPunti(g.punti)}</b></li>`).join("")}
-        </ol>
+        </ol></div>
         <aside>${qr()}<p>Si può ancora entrare</p></aside>
       </section>`;
   },
 
-  premi: () => `
-    <section class="premi">
-      <h1>Premi speciali</h1>
-      <ol>${premi(domande, S.storia).map(({ premio, chi: n, valore }, i) => {
-        const [titolo, dettaglio, bello] = PREMI[premio], altri = n.length - 3;
-        return `
-        <li class="${bello ? "bello" : ""}" style="--i:${i}"><h2>${titolo}</h2>
-          <div class="chi${n.length > 1 ? " tanti" : ""}">${n.slice(0, 3).map(n => `<p>${chi(giocatore(n))}</p>`).join("")}${altri > 0 ? `<p>e altri ${altri}</p>` : ""}</div>
-          <p class="dettaglio">${dettaglio(valore)}</p></li>`;
-      }).join("")}
-      </ol>
-    </section>`,
+  doppi: () => `<section class="doppi"><h1>Punti doppi</h1><p>Ultime ${domande.length - S.q - 1} domande</p></section>`,
 
   podio: () => {
     if (cieca) return '<div class="avviso"><p>Prova finita</p><button type="button" class="inizia" data-fai="nuova">Nuova partita</button></div>';
@@ -443,10 +478,10 @@ function foto() {
 
 function risposte() {
   const { tipo, risposte, giusta } = domanda(), sequenza = tipo === "sequenza";
-  const rivelata = S.fase === "rivela", svelate = rivelata && !cieca;
+  const rivelata = S.fase === "rivela", svelate = rivelata && !cieca && tipo !== "sondaggio";
   const testi = sequenza ? S.opzioni.map(k => risposte[k]) : risposte;
   const ordine = sequenza && svelate ? soluzione() : testi.map((_, i) => i);
-  return `<ol class="risposte sotto${testi.length === 2 ? " due" : ""}">${ordine.map((i, posto) => {
+  return `<ol class="risposte sotto${{ 2: " due", 3: " tre" }[testi.length] || ""}">${ordine.map((i, posto) => {
     const esito = !svelate || sequenza ? "" : i === giusta - 1 ? " giusta" : " sbagliata";
     const conta = sequenza ? (svelate ? posto + 1 + "º" : "") : rivelata ? `${esito === " giusta" ? "✓ " : ""}${S.esito.conteggi[i] || 0}` : "";
     return `<li class="c${i}${esito}">${FORME[i].svg}<span class="opzione">${esc(testi[i])}</span>${conta ? `<b class="conta">${conta}</b>` : ""}${rivelata && !sequenza ? sceltaDa(i) : ""}</li>`;
@@ -466,6 +501,15 @@ function votati() {
   return `<ol class="righe${S.esito.primi.length > 2 ? " molti" : ""}">${lista.slice(0, 6).map(n => `
     <li class="${conteggi[n] === massimo ? "primo" : ""}" style="--parte:${conteggi[n] / massimo}"><span class="chi">${chi(giocatore(n))}</span><b>${quanti(conteggi[n], "voto", "voti")}</b></li>`).join("")}</ol>
     ${altri > 0 ? `<p class="altri">${altri === 1 ? "e un altro votato" : `e altri ${altri} votati`}</p>` : ""}`;
+}
+
+function scelti() {
+  const { primi, conteggi } = S.esito, altri = primi.length - 3;
+  if (!primi.length) return '<p class="nessuno">Nessun voto</p>';
+  return `
+    <div class="chi${primi.length > 1 ? " tanti" : ""}">${primi.slice(0, 3).map(n => `<p>${chi(giocatore(n))}</p>`).join("")}${altri > 0 ? `<p>e altri ${altri}</p>` : ""}</div>
+    ${cieca ? "" : `<p class="cambio">${domanda().tipo === "bonus" ? "+500" : "−1.000"} punti</p>`}
+    <p class="dettaglio">${quanti(conteggi[primi[0]], "voto", "voti")}${primi.length > 1 ? " a testa" : ""} su ${Object.keys(S.risposte).length}</p>`;
 }
 
 function vicini() {
@@ -501,10 +545,13 @@ function disegna() {
   aggiornaAudio();
 }
 
-function mostraPausa() { $("#pausa").hidden = !S.pausa; }
+function mostraPausa() {
+  $("#pausa").hidden = !S.pausa;
+  scena.classList.toggle("ferma", S.pausa);
+}
 
 function aggiornaAudio() {
-  $("#audio").textContent = suoni.bloccato() ? "Premi M per l'audio" : "Muto";
+  $("#audio").textContent = suoni.bloccato() ? "Clicca per accendere l'audio" : "Muto";
   $("#audio").hidden = !attiva || !suoni.bloccato() && !suoni.spento();
   suoni.suspense(attiva && S.fase === "domanda" && !S.pausa);
 }
@@ -514,18 +561,32 @@ function disponi(lista, n) {
   lista.classList.toggle("fitti", n > 20);
 }
 
+/* Il grid-template che riempie la lista con n riquadri, scegliendo le colonne che danno le facce più grandi. */
+function piuGrandi(lista, n) {
+  const spazio = parseFloat(getComputedStyle(lista).columnGap);
+  let migliore = { lato: 0 };
+  for (let colonne = 1; colonne <= n; colonne++) {
+    const righe = Math.ceil(n / colonne);
+    const larga = (lista.clientWidth - spazio * (colonne - 1)) / colonne, alta = (lista.clientHeight - spazio * (righe - 1)) / righe;
+    /* Quasi un quinto dell'altezza va al nome. */
+    const lato = Math.min(larga, alta * .82);
+    if (lato > migliore.lato) migliore = { lato, righe, colonne, larga: Math.min(larga, alta * 1.1) };
+  }
+  return `repeat(${migliore.righe}, minmax(0, 1fr)) / repeat(${migliore.colonne}, ${migliore.larga}px)`;
+}
+
 function mostraPresenti() {
   if (S.fase === "attesa") {
     const presenti = collegati(), n = presenti.length;
     $("#quanti").textContent = n ? quanti(n, "giocatore", "giocatori") : "Aspetto i giocatori";
-    $("#inizia").disabled = !n;
     const html = griglia(presenti), nomi = $("#nomi");
     /* Il confronto con innerHTML fallirebbe sempre con un apostrofo nel nome, e le foto lampeggerebbero. */
     if (nomi.mostrati !== html) nomi.innerHTML = nomi.mostrati = html;
     disponi(nomi, n);
+    nomi.style.gridTemplate = n && n <= NOMI_IN_RIQUADRI ? piuGrandi(nomi, n) : "";
   } else if (S.fase === "domanda") {
     $("#risposto").innerHTML = `<b>${Object.keys(S.risposte).length}</b> su ${collegati().length} hanno risposto`;
-    if (domanda().tipo === "voto") disponi($("#opzioni"), S.opzioni.length);
+    if (traFacce(domanda().tipo)) disponi($("#opzioni"), S.opzioni.length);
   }
 }
 
@@ -561,8 +622,7 @@ addEventListener("mousedown", e => { if (e.target.closest("button")) e.preventDe
 addEventListener("click", e => {
   const b = e.target.closest("[data-fai]");
   if (!b) return;
-  if (b.dataset.fai === "avanti") avanti();
-  else if (b.dataset.fai === "prendi") prendi();
+  if (b.dataset.fai === "prendi") prendi();
   else if (b.dataset.sicuro) { azzeraConferma(b); nuovaPartita(); }
   else {
     b.dataset.sicuro = "1";
@@ -582,7 +642,7 @@ function altroSchermo() {
   festa.ferma();
   aggiornaAudio();
   $("#pausa").hidden = true;
-  scena.innerHTML = '<div class="avviso"><p>Il quiz è aperto su un altro schermo.</p><button type="button" class="inizia" data-fai="prendi">Continua qui</button></div>';
+  scena.innerHTML = '<div class="avviso"><p>Il gioco è aperto su un altro schermo.</p><button type="button" class="inizia" data-fai="prendi">Continua qui</button></div>';
 }
 
 async function prendi() {

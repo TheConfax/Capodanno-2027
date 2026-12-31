@@ -4,13 +4,14 @@ import { Giocatore } from "./giocatore.js";
 import { FORME } from "./forme.js";
 import { esc } from "./rete.js";
 
-const MEMORIA = "quiz2027-telefono";
+const MEMORIA = "capodanno2027-telefono";
 const EMOJI = ["🥳", "😎", "🤩", "😈", "👻", "🤖", "👽", "🦄", "🐱", "🐶", "🦊", "🐼", "🐸", "🐵", "🐷", "🐙", "🦖", "🐝", "🍕", "🍾", "🎸", "🚀", "🔥", "⚡"];
-const COLONNE = 3, ALTEZZA_NOME = 62, SPAZIO = 8;
+/* Nel voto le caselle riempiono lo schermo, alte almeno ALTEZZA_NOME. Fino a IN_DUE_COLONNE nomi le colonne sono due. */
+const ALTEZZA_NOME = 62, SPAZIO = 8, IN_DUE_COLONNE = 8;
 /* Lato lungo della foto spedita: un messaggio può pesare al massimo 256 KB. */
 const LATO_FOTO = 640;
 /* Tra una reazione e l'altra, per non riempire la TV. */
-const RIPOSO_REAZIONI = 1000;
+const RIPOSO_REAZIONI = 333;
 const AVVISI = { "": "", invio: "Ritaglio la foto…", senzafaccia: "Non vedo la faccia, riprova", persa: "Foto non arrivata, riprova" };
 
 const $ = s => document.querySelector(s);
@@ -25,7 +26,10 @@ const io = new Giocatore({
   scrivi: dati => localStorage.setItem(MEMORIA, JSON.stringify(dati)),
 }, mostra);
 
-let emoji = io.dati.emoji || EMOJI[Math.floor(Math.random() * EMOJI.length)];
+/* Al posto della faccia finché la TV non ha ritagliato la foto, o se non ci trova una faccia. */
+const emoji = io.dati.emoji || EMOJI[Math.floor(Math.random() * EMOJI.length)];
+/* La foto scattata prima di entrare: la TV la accetta solo da chi è già in gioco. */
+let fotoPronta = "";
 let cifre = "", ordine = [], pagina = 0, mostrata = "";
 
 /* ---------- Schermate ---------- */
@@ -36,26 +40,29 @@ const messaggio = (titolo, testo = "", classe = "") =>
 const SCHERMATE = {
   entrata: () => `
     <form class="entrata" id="entrata" autocomplete="off">
-      <h1>Quiz <b>2027</b></h1>
+      <h1>Capodanno <b>2027</b></h1>
       <input id="nome" maxlength="14" placeholder="Il tuo nome" aria-label="Il tuo nome" value="${esc(io.dati.nome || "")}" enterkeyhint="done" autocapitalize="words" autocorrect="off" spellcheck="false">
       <p class="errore">${io.nomeOccupato ? "Questo nome è già preso, scegline un altro" : ""}</p>
-      <div class="emoji">${EMOJI.map(e => `<button type="button" data-emoji="${e}" class="${e === emoji ? "scelta" : ""}">${e}</button>`).join("")}</div>
-      <button class="invia" ${io.entrando ? "disabled" : ""}>${io.entrando ? "Entro…" : "Entra"}</button>
+      <button type="button" class="scatta" data-scatta>${fotoPronta || io.dati.figurina
+        ? `<img src="${esc(fotoPronta || io.dati.figurina)}" alt=""><b>Rifai la foto</b>`
+        : `<svg viewBox="0 0 24 24"><path d="M9 4 7.2 6H4a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-3.2L15 4zm3 4.5a4.5 4.5 0 1 1 0 9 4.5 4.5 0 0 1 0-9z"/></svg><b>Fatti una foto</b>`}</button>
+      <button class="invia" ${io.entrando || !fotoPronta && !io.dati.figurina ? "disabled" : ""}>${io.entrando ? "Entro…" : "Entra"}</button>
     </form>`,
   rientro: () => messaggio("Rientro…", "Aspetto la TV"),
   attesa: () => `
     <section class="messaggio"><h1>Sei dentro!</h1><p>Si comincia tra poco, guarda la TV</p>
       ${io.dati.figurina ? `<img class="figurina" src="${esc(io.dati.figurina)}" alt="">` : ""}
-      <button type="button" class="invia" data-scatta ${io.scatto === "invio" ? "disabled" : ""}>${io.dati.figurina ? "Rifai la foto" : "Fatti una foto"}</button></section>`,
+      <button type="button" class="invia" data-scatta ${io.scatto === "invio" ? "disabled" : ""}>${io.dati.figurina ? "Rifai la foto" : "Fatti una foto"}</button>
+      ${inRegia ? '<button type="button" class="invia via" data-regia="avanti">Inizia il gioco</button>' : ""}</section>`,
   pausa: () => messaggio("Pausa", "Si riparte tra poco"),
   normale: () => `
-    <section class="risposte${io.stato.quante === 2 ? " due" : ""}">${FORME.slice(0, io.stato.quante).map((f, i) => `<button type="button" class="c${i}" data-risposta="${i}" aria-label="${f.nome}">${f.svg}</button>`).join("")}</section>`,
+    <section class="risposte${{ 2: " due", 3: " tre" }[io.stato.quante] || ""}">${FORME.slice(0, io.stato.quante).map((f, i) => `<button type="button" class="c${i}" data-risposta="${i}" aria-label="${f.nome}">${f.svg}</button>`).join("")}</section>`,
   sequenza: () => `
     <section class="sequenza"><h1>Toccale in ordine</h1>
       <div class="risposte">${FORME.map((f, i) => `<button type="button" class="c${i}" data-ordina="${i}" aria-label="${f.nome}">${f.svg}<b></b></button>`).join("")}</div>
       <button type="button" class="invia" data-ordina="ok">Invia</button></section>`,
   voto: () => `
-    <section class="voto"><h1>Chi voti?</h1><div class="griglia"></div>
+    <section class="voto"><h1>${{ bonus: "A chi regali 500 punti?", malus: "A chi togli 1.000 punti?" }[io.stato.tipo] || "Chi voti?"}</h1><div class="griglia"></div>
       <button type="button" class="altri" data-pagina></button></section>`,
   numero: () => `
     <section class="numero"><output></output>
@@ -64,13 +71,17 @@ const SCHERMATE = {
   inviata: () => messaggio("Risposta inviata", inviata(), "inviata"),
   scaduto: () => messaggio("Tempo scaduto", "Guarda la TV"),
   esito,
-  premi: () => messaggio("Premi speciali", "Guarda la TV"),
+  doppi: () => messaggio("Punti doppi", "Da adesso vale tutto il doppio"),
+  suspense: () => messaggio("E vince…", "Guarda la TV"),
   podio: () => {
     if (io.stato.cieca) return messaggio("Prova finita", "Guarda la TV");
     const [, punti, posto] = mio();
     return `<section class="messaggio finale"><p>La tua posizione finale</p><b class="posto">${posto}</b><p>con ${inPunti(punti)} ${punti === 1 ? "punto" : "punti"}</p></section>`;
   },
 };
+
+/* Si risponde scegliendo un giocatore. */
+const traFacce = tipo => ["voto", "bonus", "malus"].includes(tipo);
 
 /* Chi entra dopo la chiusura della domanda può non essere ancora nell'elenco degli esiti. */
 const mio = () => io.stato.esiti[io.n] || [0, 0, Object.keys(io.stato.esiti).length + 1];
@@ -80,7 +91,7 @@ const volto = (emoji, faccia) => faccia ? `<img src="${esc(faccia)}" alt="">` : 
 function inviata() {
   const r = io.risposta;
   if (io.stato.tipo === "numero") return `<b>${numero(r)}</b>`;
-  if (io.stato.tipo === "voto") {
+  if (traFacce(io.stato.tipo)) {
     const [, nome, emoji, faccia] = io.stato.opzioni.find(o => o[0] === r);
     return `<b>${volto(emoji, faccia)} ${esc(nome)}</b>`;
   }
@@ -93,8 +104,13 @@ const gettoni = indici => [indici].flat().map(i => `<span class="gettone piccolo
 function esito() {
   const { tipo, soluzione, cieca } = io.stato, [presi, punti, posto] = mio(), risposta = io.risposta;
   if (cieca) return messaggio(risposta === null ? "Tempo scaduto" : "Risposta registrata", "È una prova: niente soluzioni né punti");
+  if (tipo === "sondaggio") return messaggio(risposta === null ? "Tempo scaduto" : "Risposta registrata", "Era un sondaggio: niente punti");
   let titolo, sotto = "";
-  if (tipo === "voto") {
+  if (tipo === "bonus") {
+    titolo = presi ? "Hanno scelto te!" : "Stavolta niente regalo";
+  } else if (tipo === "malus") {
+    titolo = presi ? "Il Gran Consiglio ha scelto te!" : "Te la sei cavata";
+  } else if (tipo === "voto") {
     const scelto = soluzione.includes(io.n);
     titolo = scelto ? "Hanno scelto te!" : presi ? "Come la maggioranza!" : risposta === null ? "Non hai votato" : "Niente punti";
   } else if (tipo === "numero") {
@@ -104,9 +120,10 @@ function esito() {
     titolo = presi ? "Giusta!" : risposta === null ? "Tempo scaduto" : "Sbagliata";
     if (!presi) sotto = `Era ${gettoni(soluzione)}`;
   }
+  if (io.stato.segreti) return messaggio(titolo, sotto || "I punti si scoprono sul podio");
   return `
-    <section class="messaggio esito ${presi ? "bene" : "male"}">
-      <h1>${titolo}</h1><p class="presi">+${inPunti(presi)}</p>${sotto ? `<p>${sotto}</p>` : ""}
+    <section class="messaggio esito ${presi > 0 ? "bene" : "male"}">
+      <h1>${titolo}</h1>${["bonus", "malus"].includes(tipo) && !presi ? "" : `<p class="presi">${presi < 0 ? "−" : "+"}${inPunti(Math.abs(presi))}</p>`}${sotto ? `<p>${sotto}</p>` : ""}
       <dl><div><dt>Punti</dt><dd>${inPunti(punti)}</dd></div><div><dt>Posizione</dt><dd>${posto}</dd></div></dl>
     </section>`;
 }
@@ -114,25 +131,32 @@ function esito() {
 function quale() {
   if (!io.dentro) return io.rientrando ? "rientro" : "entrata";
   const { fase, tipo, pausa } = io.stato;
-  if (["attesa", "premi", "podio"].includes(fase)) return fase;
+  if (fase === "podio" && io.restano && !io.stato.cieca) return "suspense";
+  if (["attesa", "doppi", "podio"].includes(fase)) return fase;
   if (fase !== "domanda") return "esito";
   if (io.risposta !== null) return "inviata";
   if (pausa) return "pausa";
   if (!io.restano) return "scaduto";
-  return tipo === "finale" ? "normale" : tipo;
+  return { finale: "normale", sondaggio: "normale", bonus: "voto", malus: "voto" }[tipo] || tipo;
 }
 
 /* Ridisegna solo quando cambia qualcosa, così non si perde quello che si sta scrivendo o sfogliando. */
 function mostra() {
+  if (io.dentro && fotoPronta) {
+    const foto = fotoPronta;
+    fotoPronta = "";
+    /* Richiama mostra(). */
+    return io.mandaFoto(foto);
+  }
   const nome = quale(), { stato } = io;
-  const firma = [nome, stato && stato.q, io.entrando, io.nomeOccupato, nome === "attesa" ? io.scatto + io.dati.figurina : "", nome === "esito" || nome === "podio" ? mio() : ""].join("|");
+  const firma = [nome, stato && stato.q, io.entrando, io.nomeOccupato, fotoPronta,nome === "attesa" ? io.scatto + io.dati.figurina : "", nome === "esito" || nome === "podio" ? mio() : ""].join("|");
   $("#rete").hidden = io.inRete || nome === "entrata" && !io.entrando;
   $("#testa").hidden = !io.dentro;
   if (io.dentro) {
     const { figurina } = io.dati;
     $("#chi").innerHTML = `${figurina ? `<img src="${esc(figurina)}" alt="" decoding="sync">` : esc(io.dati.emoji)} ${AVVISI[io.scatto] || esc(io.dati.nome)}`;
     $("#punti").hidden = stato.cieca;
-    $("#punti").textContent = stato.esiti ? inPunti(mio()[1]) : $("#punti").textContent || "0";
+    $("#punti").textContent = stato.segreti || nome === "suspense" ? "????" : stato.esiti ? inPunti(mio()[1]) : $("#punti").textContent || "0";
     $("#regia").hidden = !inRegia;
     $("[data-regia=pausa]").innerHTML = stato.pausa
       ? '<svg viewBox="0 0 24 24"><path d="M6 4l14 8-14 8z"/></svg>'
@@ -160,14 +184,19 @@ function mostraTempo() {
 /* ---------- Voto ---------- */
 
 function nomi() {
-  const griglia = $(".griglia"), { opzioni } = io.stato;
-  const righe = Math.max(1, Math.floor((griglia.clientHeight + SPAZIO) / (ALTEZZA_NOME + SPAZIO)));
-  const perPagina = righe * COLONNE, pagine = Math.ceil(opzioni.length / perPagina);
+  const griglia = $(".griglia"), altri = $(".altri"), { tipo } = io.stato;
+  /* In bonus e malus nessuno può votare sé stesso. */
+  const opzioni = io.stato.opzioni.filter(([n]) => tipo === "voto" || n !== io.n);
+  const colonne = opzioni.length > IN_DUE_COLONNE ? 3 : 2, servono = Math.ceil(opzioni.length / colonne);
+  const entrano = () => Math.max(1, Math.floor((griglia.clientHeight + SPAZIO) / (ALTEZZA_NOME + SPAZIO)));
+  /* Il pulsante per le altre pagine toglie posto alla griglia: si misura prima senza e, se serve, di nuovo con. */
+  altri.hidden = true;
+  altri.hidden = servono <= entrano();
+  const righe = Math.min(servono, entrano()), perPagina = righe * colonne, pagine = Math.ceil(opzioni.length / perPagina);
   pagina %= pagine;
-  griglia.innerHTML = opzioni.slice(pagina * perPagina, (pagina + 1) * perPagina).map(([n, nome, emoji, faccia]) =>
-    `<button type="button" data-risposta="${n}" class="${nome.length > 9 ? "lungo" : ""}">${volto(emoji, faccia)}<b>${esc(nome)}</b></button>`).join("");
-  const altri = $(".altri");
-  altri.style.visibility = pagine > 1 ? "visible" : "hidden";
+  griglia.style.gridTemplate = `repeat(${righe}, minmax(0, 1fr)) / repeat(${colonne}, minmax(0, 1fr))`;
+  griglia.innerHTML = opzioni.slice(pagina * perPagina, (pagina + 1) * perPagina).map(([n, nome, emoji, faccia, posto]) =>
+    `<button type="button" data-risposta="${n}" class="${nome.length > 9 ? "lungo" : ""}">${volto(emoji, faccia)}<b>${esc(nome)}</b>${posto ? `<i class="${posto === 1 ? "primo" : ""}">${posto}º</i>` : ""}</button>`).join("");
   altri.innerHTML = `Altri nomi <span>${pagina + 1} di ${pagine}</span> ➜`;
 }
 
@@ -219,7 +248,8 @@ $("#foto").addEventListener("change", async e => {
   URL.revokeObjectURL(img.src);
   /* Senza svuotarlo, riscegliere lo stesso file non farebbe scattare change. */
   e.target.value = "";
-  io.mandaFoto(tela.toDataURL("image/jpeg", .8));
+  fotoPronta = tela.toDataURL("image/jpeg", .8);
+  mostra();
 });
 
 /* ---------- Reazioni ---------- */
@@ -237,10 +267,7 @@ addEventListener("click", e => {
   const b = e.target.closest("button");
   if (!b) return;
   const d = b.dataset;
-  if (d.emoji) {
-    emoji = d.emoji;
-    for (const x of document.querySelectorAll("[data-emoji]")) x.classList.toggle("scelta", x === b);
-  } else if (d.risposta) io.rispondi(Number(d.risposta));
+  if (d.risposta) io.rispondi(Number(d.risposta));
   else if (d.ordina) ordina(d.ordina);
   else if (d.tasto) tasto(d.tasto);
   else if (d.pagina !== undefined) { pagina++; nomi(); }
@@ -270,7 +297,7 @@ addEventListener("online", () => io.collega());
 
 setInterval(() => {
   mostraTempo();
-  if (io.dentro && io.stato.fase === "domanda" && !io.restano) mostra();
+  if (io.dentro && ["domanda", "podio"].includes(io.stato.fase) && !io.restano) mostra();
 }, 200);
 
 mostra();

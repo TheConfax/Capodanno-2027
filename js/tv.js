@@ -2,13 +2,13 @@
 
 import { domande } from "../domande.js";
 import { ascolta, invia, idCasuale, esc, CANALE_TV, CANALE_TELEFONI, canaleTelefono } from "./rete.js";
-import { assegna, posizioni } from "./punti.js";
+import { assegna, posizioni, premi } from "./punti.js";
 import { FORME } from "./forme.js";
 import { cielo, insegna, Festa } from "./luci.js";
 import { figurina } from "./figurina.js";
 import * as suoni from "./suoni.js";
 
-const DURATA = { normale: 15000, sequenza: 25000, voto: 20000, numero: 25000, finale: 15000, rivela: 8000, classifica: 6000 };
+const DURATA = { normale: 15000, sequenza: 25000, voto: 20000, numero: 25000, finale: 15000, rivela: 8000, classifica: 6000, premi: 18000 };
 /* Un telefono bloccato smette di farsi sentire: resta tra i collegati per questo tempo. */
 const ASSENTE_DOPO = 120000;
 /* Prova alla cieca: niente soluzioni, punti e classifiche, né qui né sui telefoni. */
@@ -18,6 +18,10 @@ const NOMI_IN_GRIGLIA = 40;
 /* Fino a questi giocatori i nomi stanno in riquadri con la faccia grande, e i telefoni ricevono le facce da votare.
    Oltre, si passa alle righe e alle emoji: le facce di tutti non starebbero nel peso massimo di un messaggio. */
 const NOMI_IN_RIQUADRI = 18;
+/* Alla rivelazione, chi ha dato la stessa risposta: oltre questi restano solo le facce, una sull'altra. */
+const NOMI_PER_RISPOSTA = 4;
+/* Nello stesso ordine dei pulsanti in index.html. */
+const REAZIONI = ["❤️", "😂", "💩"];
 /* Fuori dallo stato, che si salva ogni secondo. Restano anche per la partita dopo. */
 const MEMORIA_FIGURINE = "quiz2027-figurine";
 /* { id del telefono: { cappello, corona, faccia } } */
@@ -43,11 +47,11 @@ let ultimo = performance.now();
 
 const nuovoStato = () => ({
   partita: idCasuale(), v: 0, fase: "attesa", q: -1, restano: 0, pausa: false,
-  giocatori: [], prossimo: 1, risposte: {}, opzioni: [], esito: null, prima: {},
+  giocatori: [], prossimo: 1, risposte: {}, opzioni: [], esito: null, prima: {}, storia: [],
 });
 const salva = () => localStorage.setItem(MEMORIA, JSON.stringify(S));
 const domanda = () => domande[S.q];
-const aTempo = () => ["domanda", "rivela", "classifica"].includes(S.fase);
+const aTempo = () => ["domanda", "rivela", "classifica", "premi"].includes(S.fase);
 const collegati = () => S.giocatori.filter(g => Date.now() - g.visto < ASSENTE_DOPO);
 const perNome = lista => [...lista].sort((a, b) => a.nome.localeCompare(b.nome, "it"));
 const giocatore = n => S.giocatori.find(g => g.n === n);
@@ -68,6 +72,7 @@ function vai(fase) {
   if (fase === "domanda") suoni.domanda(domanda().tipo === "finale");
   else if (fase === "rivela") suoni.rivela();
   else if (fase === "classifica") suoni.classifica(Math.min(5, S.giocatori.length));
+  else if (fase === "premi") suoni.premi(premi(domande, S.storia).length);
   else if (fase === "podio") suoni.podio();
 }
 
@@ -77,11 +82,13 @@ function avanti() {
   } else if (S.fase === "domanda") {
     chiudi();
   } else if (S.fase === "rivela") {
-    if (S.q === domande.length - 1) vai("podio");
+    if (S.q === domande.length - 1) vai(!cieca && premi(domande, S.storia).length ? "premi" : "podio");
     else if (cieca) prossimaDomanda();
     else vai("classifica");
   } else if (S.fase === "classifica") {
     prossimaDomanda();
+  } else if (S.fase === "premi") {
+    vai("podio");
   }
 }
 
@@ -115,6 +122,7 @@ function chiudi() {
   S.esito = assegna(domanda(), DURATA[domanda().tipo], S.risposte, soluzione());
   if (cieca) S.esito.punti = {};
   for (const g of S.giocatori) g.punti += S.esito.punti[g.n] || 0;
+  if (domanda().tipo !== "voto") S.storia.push({ q: S.q, risposte: S.risposte, giuste: Object.keys(S.esito.punti).map(Number) });
   vai("rivela");
 }
 
@@ -230,7 +238,26 @@ function ricevi(evento, dati) {
     if (dati.v !== S.v) aggiorna(g);
   } else if (evento === "foto" && g) {
     ritrai(g, dati.foto);
+  } else if (evento === "reazione" && g && S.fase === "rivela" && REAZIONI[dati.r]) {
+    lancia(g, REAZIONI[dati.r]);
   }
+}
+
+/* Sale dove non copre facce e conteggi, e sparisce: in mezzo alle righe di voto e numero, altrimenti
+   lungo il bordo sinistro o tra la foto e le risposte. */
+function lancia(g, reazione) {
+  const p = document.createElement("p"), corsie = ["voto", "numero"].includes(domanda().tipo) ? [46, 62] : [0, 74];
+  p.className = "lancio";
+  p.innerHTML = `<span class="reazione">${reazione}</span>${volto(g, "cappello")}`;
+  p.style.left = corsie[Math.floor(Math.random() * 2)] + Math.random() * 4 + "rem";
+  $("#lanci").append(p);
+  const gira = Math.random() * 40 - 20;
+  p.animate([
+    { transform: "translateY(0) rotate(0)", opacity: 1 },
+    { opacity: 1, offset: .7 },
+    { transform: `translateY(-100rem) rotate(${gira}deg)`, opacity: 0 },
+  ], { duration: 2400, easing: "ease-out" }).onfinish = () => p.remove();
+  suoni.risposta();
 }
 
 /* Le altre schermate mostrano la figurina nuova dalla fase dopo: ridisegnarle farebbe ripartire le animazioni. */
@@ -300,6 +327,18 @@ function adatta(el, massimo, minimo) {
   }
 }
 
+const secondi = ms => (ms / 1000).toLocaleString("it-IT", { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + " secondi";
+
+/* premio: [titolo, dettaglio, è un premio bello] */
+const PREMI = {
+  lumaca: ["🐌 La lumaca", ms => `in media ${secondi(ms)} a risposta`],
+  grilletto: ["🔫 Grilletto facile", ms => `sbagliata in ${secondi(ms)}`],
+  sparata: ["🤥 La sparata", ([scritto, giusto]) => `ha scritto ${numero(scritto)}, era ${numero(giusto)}`],
+  fulmine: ["⚡ Il fulmine", ms => `giusta in ${secondi(ms)}`, true],
+  serie: ["🔥 Inarrestabile", n => `${n} giuste di fila`, true],
+  cervellone: ["🧠 Il cervellone", n => quanti(n, "risposta giusta", "risposte giuste"), true],
+};
+
 const SCHERMATE = {
   attesa: () => `
     <section class="attesa">
@@ -337,7 +376,7 @@ const SCHERMATE = {
         <p class="esatto">${numero(domanda().giusta)}</p>${vicini()}</section>`;
     const giuste = Object.keys(S.esito.punti).length, date = Object.keys(S.risposte).length;
     return `
-      <section class="domanda${domanda().foto ? " con-foto" : ""}">
+      <section class="domanda rivelata${domanda().foto ? " con-foto" : ""}">
         ${testata()}
         ${foto()}
         <h1 class="testo">${esc(domanda().testo)}</h1>
@@ -360,6 +399,19 @@ const SCHERMATE = {
         <aside>${qr()}<p>Si può ancora entrare</p></aside>
       </section>`;
   },
+
+  premi: () => `
+    <section class="premi">
+      <h1>Premi speciali</h1>
+      <ol>${premi(domande, S.storia).map(({ premio, chi: n, valore }, i) => {
+        const [titolo, dettaglio, bello] = PREMI[premio], altri = n.length - 3;
+        return `
+        <li class="${bello ? "bello" : ""}" style="--i:${i}"><h2>${titolo}</h2>
+          <div class="chi${n.length > 1 ? " tanti" : ""}">${n.slice(0, 3).map(n => `<p>${chi(giocatore(n))}</p>`).join("")}${altri > 0 ? `<p>e altri ${altri}</p>` : ""}</div>
+          <p class="dettaglio">${dettaglio(valore)}</p></li>`;
+      }).join("")}
+      </ol>
+    </section>`,
 
   podio: () => {
     if (cieca) return '<div class="avviso"><p>Prova finita</p><button type="button" class="inizia" data-fai="nuova">Nuova partita</button></div>';
@@ -397,8 +449,13 @@ function risposte() {
   return `<ol class="risposte sotto${testi.length === 2 ? " due" : ""}">${ordine.map((i, posto) => {
     const esito = !svelate || sequenza ? "" : i === giusta - 1 ? " giusta" : " sbagliata";
     const conta = sequenza ? (svelate ? posto + 1 + "º" : "") : rivelata ? `${esito === " giusta" ? "✓ " : ""}${S.esito.conteggi[i] || 0}` : "";
-    return `<li class="c${i}${esito}">${FORME[i].svg}<span class="opzione">${esc(testi[i])}</span>${conta ? `<b class="conta">${conta}</b>` : ""}</li>`;
+    return `<li class="c${i}${esito}">${FORME[i].svg}<span class="opzione">${esc(testi[i])}</span>${conta ? `<b class="conta">${conta}</b>` : ""}${rivelata && !sequenza ? sceltaDa(i) : ""}</li>`;
   }).join("")}</ol>`;
+}
+
+function sceltaDa(i) {
+  const loro = S.giocatori.filter(g => S.risposte[g.n] && S.risposte[g.n].r === i);
+  return `<ul class="facce${loro.length > NOMI_PER_RISPOSTA ? " molte" : ""}">${loro.map(g => `<li>${chi(g)}</li>`).join("")}</ul>`;
 }
 
 function votati() {
@@ -534,7 +591,8 @@ async function prendi() {
 }
 
 function avvia() {
-  S = JSON.parse(localStorage.getItem(MEMORIA)) || nuovoStato();
+  /* Una partita salvata da una versione precedente può non avere tutti i campi. */
+  S = { ...nuovoStato(), ...JSON.parse(localStorage.getItem(MEMORIA)) };
   attiva = true;
   ultimo = performance.now();
   pubblica();

@@ -113,6 +113,9 @@ export class Giocatore {
     this.cambiato();
   }
 
+  /* r: il numero della reazione, da 0. */
+  reagisci(r) { return this.manda("reazione", { r }); }
+
   regia(cosa) { return this.manda("regia", { cosa, v: this.stato.v }); }
 
   ricevi(evento, dati) {

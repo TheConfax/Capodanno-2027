@@ -9,6 +9,8 @@ const EMOJI = ["🥳", "😎", "🤩", "😈", "👻", "🤖", "👽", "🦄", "
 const COLONNE = 3, ALTEZZA_NOME = 62, SPAZIO = 8;
 /* Lato lungo della foto spedita: un messaggio può pesare al massimo 256 KB. */
 const LATO_FOTO = 640;
+/* Tra una reazione e l'altra, per non riempire la TV. */
+const RIPOSO_REAZIONI = 1000;
 const AVVISI = { "": "", invio: "Ritaglio la foto…", senzafaccia: "Non vedo la faccia, riprova", persa: "Foto non arrivata, riprova" };
 
 const $ = s => document.querySelector(s);
@@ -62,6 +64,7 @@ const SCHERMATE = {
   inviata: () => messaggio("Risposta inviata", inviata(), "inviata"),
   scaduto: () => messaggio("Tempo scaduto", "Guarda la TV"),
   esito,
+  premi: () => messaggio("Premi speciali", "Guarda la TV"),
   podio: () => {
     if (io.stato.cieca) return messaggio("Prova finita", "Guarda la TV");
     const [, punti, posto] = mio();
@@ -111,7 +114,7 @@ function esito() {
 function quale() {
   if (!io.dentro) return io.rientrando ? "rientro" : "entrata";
   const { fase, tipo, pausa } = io.stato;
-  if (fase === "attesa" || fase === "podio") return fase;
+  if (["attesa", "premi", "podio"].includes(fase)) return fase;
   if (fase !== "domanda") return "esito";
   if (io.risposta !== null) return "inviata";
   if (pausa) return "pausa";
@@ -135,6 +138,9 @@ function mostra() {
       ? '<svg viewBox="0 0 24 24"><path d="M6 4l14 8-14 8z"/></svg>'
       : '<svg viewBox="0 0 24 24"><path d="M5 4h5v16H5zM14 4h5v16h-5z"/></svg>';
   }
+  /* In classifica restano al loro posto ma invisibili: toglierle sposterebbe l'esito. */
+  $("#reazioni").hidden = nome !== "esito";
+  $("#reazioni").style.visibility = nome === "esito" && stato.fase !== "rivela" ? "hidden" : "";
   mostraTempo();
   if (firma === mostrata) return;
   if (nome === "entrata" && $("#nome")) io.dati.nome = $("#nome").value;
@@ -216,6 +222,15 @@ $("#foto").addEventListener("change", async e => {
   io.mandaFoto(tela.toDataURL("image/jpeg", .8));
 });
 
+/* ---------- Reazioni ---------- */
+
+function reagisci(r) {
+  io.reagisci(r);
+  const pulsanti = document.querySelectorAll("[data-reazione]");
+  for (const b of pulsanti) b.disabled = true;
+  setTimeout(() => { for (const b of pulsanti) b.disabled = false; }, RIPOSO_REAZIONI);
+}
+
 /* ---------- Tocchi ---------- */
 
 addEventListener("click", e => {
@@ -229,6 +244,7 @@ addEventListener("click", e => {
   else if (d.ordina) ordina(d.ordina);
   else if (d.tasto) tasto(d.tasto);
   else if (d.pagina !== undefined) { pagina++; nomi(); }
+  else if (d.reazione) reagisci(Number(d.reazione));
   else if (d.regia) io.regia(d.regia);
   else if (d.scatta !== undefined && io.scatto !== "invio") $("#foto").click();
 });

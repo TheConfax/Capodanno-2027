@@ -255,6 +255,15 @@ export const classifica = effetto((t, righe) => {
   }
 });
 
+/* Un colpo e una nota per premio, sempre più alta, col ritardo che i riquadri hanno in tv.css. */
+export const premi = effetto((t, quanti) => {
+  for (let i = 0; i < quanti; i++) {
+    const quando = t + .4 + i * 1.8;
+    timpano(banco, quando, .5);
+    campana(banco, { n: SCALA[i], quando, dura: 1.6, forza: .16 });
+  }
+});
+
 /* I gradini salgono a .8, 2.4 e 4.2 secondi, come in tv.css: il rullo cresce fino al primo posto. */
 export const podio = effetto(t => {
   const vetta = 4.2;

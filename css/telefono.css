@@ -58,6 +58,10 @@ button { touch-action: none; }
 .esito dd { color: var(--testo); font-size: 34px; font-weight: 800; }
 .finale .posto { color: var(--oro); font-size: min(38dvh, 220px); font-weight: 900; line-height: 1; }
 
+#reazioni { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+#reazioni button { height: 72px; border-radius: 18px; background: var(--velo); font-size: 36px; line-height: 1; }
+#reazioni button:disabled { opacity: .35; }
+
 /* Risposte */
 .risposte { display: grid; grid-template: 1fr 1fr / 1fr 1fr; gap: 12px; }
 .risposte button { display: grid; place-items: center; border-radius: 24px; }

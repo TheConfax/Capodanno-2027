@@ -2,8 +2,8 @@
    Si riceve via WebSocket e si invia via HTTP: così i telefoni scrivono alla TV senza essere iscritti
    al suo canale, e le risposte degli altri non li raggiungono e non consumano la quota di messaggi. */
 
-const PROGETTO = "rdoohwdwqkwllqspgnby.supabase.co";
-const CHIAVE = "sb_publishable_xbEaA0Fw18HxwigWEg76GQ_Kdytbh81";
+const PROGETTO = "oqddxzymqgvkkzvpkdqv.supabase.co";
+const CHIAVE = "sb_publishable_euBd2GH-DAbcOYABr-nr5g_MCcTNP6M";
 
 export const CANALE_TV = "quiz2027-tv";
 export const CANALE_TELEFONI = "quiz2027-telefoni";

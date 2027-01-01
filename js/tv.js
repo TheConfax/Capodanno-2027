@@ -18,7 +18,8 @@ const senzaGiusta = tipo => traFacce(tipo) || tipo === "sondaggio";
 const ASSENTE_DOPO = 120000;
 /* Prova alla cieca: niente soluzioni, punti e classifiche, né qui né sui telefoni. */
 const cieca = new URLSearchParams(location.search).get("blind") === "1";
-const MEMORIA = cieca ? "capodanno2027-tv-blind" : "capodanno2027-tv";
+/* Il numero cambia a ogni nuovo giro di domande: una partita salvata con quelle vecchie non va ripresa. */
+const MEMORIA = cieca ? "capodanno2027-tv-blind-2" : "capodanno2027-tv-2";
 const NOMI_IN_GRIGLIA = 40;
 /* Fino a questi giocatori i nomi stanno in riquadri con la faccia grande, e i telefoni ricevono le facce da votare.
    Oltre, si passa alle righe e alle emoji: le facce di tutti non starebbero nel peso massimo di un messaggio. */

@@ -285,9 +285,20 @@ addEventListener("submit", e => {
   io.entra(nome, emoji);
 });
 
-/* Niente zoom con due dita né rimbalzo su iPhone, che ignora user-scalable. */
-addEventListener("gesturestart", e => e.preventDefault());
-addEventListener("touchmove", e => { if (e.target.id !== "nome") e.preventDefault(); }, { passive: false });
+/* Niente zoom con due dita o con due tocchi, né rimbalzo su iPhone, che ignora user-scalable. */
+for (const gesto of ["gesturestart", "gesturechange", "dblclick"]) addEventListener(gesto, e => e.preventDefault(), { passive: false });
+addEventListener("touchmove", e => { if (e.target.id !== "nome" || e.touches.length > 1) e.preventDefault(); }, { passive: false });
+
+/* Lo schermo resta acceso finché la pagina è in vista. Safari lo concede solo dopo un tocco, e il blocco
+   si perde ogni volta che si cambia app: per questo si richiede a ogni tocco e a ogni ritorno. */
+let acceso = null;
+async function tieniAcceso() {
+  if (document.visibilityState !== "visible" || acceso && !acceso.released) return;
+  try { acceso = await navigator.wakeLock.request("screen"); } catch { /* Non c'è, o lo nega il risparmio energetico. */ }
+}
+addEventListener("click", tieniAcceso);
+document.addEventListener("visibilitychange", tieniAcceso);
+tieniAcceso();
 
 addEventListener("resize", () => { if ($(".griglia")) nomi(); });
 

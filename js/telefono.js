@@ -285,9 +285,24 @@ addEventListener("submit", e => {
   io.entra(nome, emoji);
 });
 
-/* Niente zoom con due dita o con due tocchi, né rimbalzo su iPhone, che ignora user-scalable. */
-for (const gesto of ["gesturestart", "gesturechange", "dblclick"]) addEventListener(gesto, e => e.preventDefault(), { passive: false });
-addEventListener("touchmove", e => { if (e.target.id !== "nome" || e.touches.length > 1) e.preventDefault(); }, { passive: false });
+/* Niente zoom con due dita o con due tocchi, né rimbalzo su iPhone, che ignora user-scalable.
+   Se la pagina risulta comunque ingrandita i gesti tornano liberi, altrimenti non si potrebbe rimpicciolire. */
+const ingrandita = () => visualViewport.scale > 1.01;
+const DOPPIO_TOCCO = 400;
+let ultimoTocco = 0;
+visualViewport.addEventListener("resize", () => document.documentElement.classList.toggle("ingrandita", ingrandita()));
+for (const gesto of ["gesturestart", "gesturechange", "dblclick"]) addEventListener(gesto, e => { if (!ingrandita()) e.preventDefault(); }, { passive: false });
+addEventListener("touchmove", e => { if (!ingrandita() && (e.target.id !== "nome" || e.touches.length > 1)) e.preventDefault(); }, { passive: false });
+/* Fermare il secondo tocco ferma anche il suo clic: sui pulsanti lo si rifà a mano, così si può battere veloce. */
+addEventListener("touchend", e => {
+  const ravvicinato = e.timeStamp - ultimoTocco < DOPPIO_TOCCO;
+  ultimoTocco = e.timeStamp;
+  if (!ravvicinato || ingrandita() || !e.cancelable || e.target.id === "nome") return;
+  e.preventDefault();
+  const { clientX, clientY } = e.changedTouches[0];
+  const b = e.target.closest("button"), sotto = document.elementFromPoint(clientX, clientY);
+  if (b && b.contains(sotto)) b.click();
+}, { passive: false });
 
 /* Lo schermo resta acceso finché la pagina è in vista. Safari lo concede solo dopo un tocco, e il blocco
    si perde ogni volta che si cambia app: per questo si richiede a ogni tocco e a ogni ritorno. */
